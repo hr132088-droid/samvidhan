@@ -1,187 +1,473 @@
 (() => {
   'use strict';
 
+  /* ═══════════════════════════════════════════════
+     CONSTANTS
+     ═══════════════════════════════════════════════ */
   const DEFAULT_DISCLAIMER =
     'This is for general constitutional awareness only and is not legal advice. For legal matters, consult a qualified advocate.';
 
-  const el = (tag, className, text) => {
+  const STEP_ICONS = {
+    Guard: `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944z" clip-rule="evenodd"/></svg>`,
+    Understand: `<svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 9a2 2 0 114 0 2 2 0 01-4 0z"/><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a4 4 0 00-3.446 6.032l-1.261 1.26a1 1 0 101.414 1.415l1.261-1.261A4 4 0 1011 5z" clip-rule="evenodd"/></svg>`,
+    Clarify: `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>`,
+    Retrieve: `<svg viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"/></svg>`,
+    Verify: `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>`,
+    Explain: `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/></svg>`,
+  };
+
+  /* ═══════════════════════════════════════════════
+     DOM REFS
+     ═══════════════════════════════════════════════ */
+  const $ = (sel) => document.querySelector(sel);
+  const form = $('#ask-form');
+  const textarea = $('#ask-input');
+  const askBtn = $('#ask-btn');
+  const charCount = $('#char-count');
+  const progressBar = $('#progress-bar');
+  const pipelineSection = $('#pipeline-section');
+  const pipelineTrack = $('#pipeline-track');
+  const resultMount = $('#result-mount');
+  const themeBtn = $('#theme-btn');
+  const micBtn = $('#mic-btn');
+  const bgCanvas = $('#bg-canvas');
+  const announcer = $('#announcer');
+  const html = document.documentElement;
+
+  /* ═══════════════════════════════════════════════
+     AMBIENT BACKGROUND CANVAS
+     ═══════════════════════════════════════════════ */
+  (() => {
+    if (!bgCanvas) return;
+    const ctx = bgCanvas.getContext('2d');
+    let w, h, particles = [];
+
+    const resize = () => {
+      w = bgCanvas.width = window.innerWidth;
+      h = bgCanvas.height = window.innerHeight;
+    };
+
+    const initParticles = () => {
+      particles = Array.from({ length: 28 }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        r: 60 + Math.random() * 120,
+        dx: (Math.random() - .5) * .18,
+        dy: (Math.random() - .5) * .18,
+        hue: Math.random() > .5 ? 258 : 42,
+        alpha: .03 + Math.random() * .05,
+      }));
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      particles.forEach(p => {
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        grad.addColorStop(0, `hsla(${p.hue},60%,60%,${p.alpha})`);
+        grad.addColorStop(1, `hsla(${p.hue},60%,60%,0)`);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        p.x += p.dx; p.y += p.dy;
+        if (p.x < -p.r) p.x = w + p.r;
+        if (p.x > w + p.r) p.x = -p.r;
+        if (p.y < -p.r) p.y = h + p.r;
+        if (p.y > h + p.r) p.y = -p.r;
+      });
+      requestAnimationFrame(draw);
+    };
+
+    window.addEventListener('resize', () => { resize(); initParticles(); });
+    resize(); initParticles(); draw();
+  })();
+
+  /* Raking light on folio cards */
+  document.addEventListener('mousemove', (e) => {
+    document.querySelectorAll('.folio-card').forEach(card => {
+      const rect = card.getBoundingClientRect();
+      const mx = ((e.clientX - rect.left) / rect.width * 100).toFixed(1) + '%';
+      const my = ((e.clientY - rect.top) / rect.height * 100).toFixed(1) + '%';
+      card.style.setProperty('--mx', mx);
+      card.style.setProperty('--my', my);
+    });
+  });
+
+  /* ═══════════════════════════════════════════════
+     STATE
+     ═══════════════════════════════════════════════ */
+  const sessionId = crypto?.randomUUID?.() ?? String(Date.now());
+  let pendingClarification = null;
+  let inFlight = false;
+  let lastQuery = '';
+  let bookmarks = JSON.parse(localStorage.getItem('ss-bookmarks') || '[]');
+
+  const announce = (msg) => { if (announcer) announcer.textContent = msg; };
+
+  /* ═══════════════════════════════════════════════
+     THEME + MOOD
+     ═══════════════════════════════════════════════ */
+  const savedTheme = localStorage.getItem('ss-theme') || 'light';
+  const savedMood = localStorage.getItem('ss-mood') || 'manuscript';
+  html.setAttribute('data-theme', savedTheme);
+  html.setAttribute('data-mood', savedMood);
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const dark = html.getAttribute('data-theme') === 'dark';
+      const next = dark ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('ss-theme', next);
+    });
+  }
+
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    if (btn.dataset.mood === savedMood) btn.classList.add('active');
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      html.setAttribute('data-mood', btn.dataset.mood);
+      localStorage.setItem('ss-mood', btn.dataset.mood);
+    });
+  });
+
+  /* ═══════════════════════════════════════════════
+     CHARACTER COUNTER
+     ═══════════════════════════════════════════════ */
+  if (textarea && charCount) {
+    textarea.addEventListener('input', () => {
+      const n = textarea.value.length;
+      charCount.textContent = `${n} / 1000`;
+      charCount.className = 'char-count' + (n > 950 ? ' limit' : n > 800 ? ' warn' : '');
+    });
+  }
+
+  /* ═══════════════════════════════════════════════
+     PROGRESS BAR
+     ═══════════════════════════════════════════════ */
+  const startProgress = () => {
+    if (!progressBar) return;
+    progressBar.className = 'progress-bar loading';
+  };
+  const endProgress = () => {
+    if (!progressBar) return;
+    progressBar.className = 'progress-bar done';
+    setTimeout(() => { progressBar.className = 'progress-bar'; }, 700);
+  };
+
+  /* ═══════════════════════════════════════════════
+     PIPELINE RENDER
+     ═══════════════════════════════════════════════ */
+  const STEP_ORDER = ['Guard', 'Understand', 'Clarify', 'Retrieve', 'Verify', 'Explain'];
+
+  const renderPipeline = (steps) => {
+    if (!pipelineSection || !pipelineTrack) return;
+    pipelineSection.hidden = false;
+    pipelineTrack.innerHTML = '';
+
+    steps.forEach((step, i) => {
+      const li = document.createElement('li');
+      li.className = `pipeline-step ${step.status || 'skipped'}`;
+      li.style.animationDelay = `${i * 80}ms`;
+
+      const marker = document.createElement('div');
+      marker.className = 'step-marker';
+      if (step.status === 'done') {
+        marker.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>`;
+      } else if (step.status === 'stopped') {
+        marker.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>`;
+      } else if (step.status === 'running') {
+        marker.innerHTML = STEP_ICONS[step.name] || String(i + 1);
+      } else {
+        marker.textContent = String(i + 1);
+      }
+
+      const label = document.createElement('span');
+      label.className = 'step-label';
+      label.textContent = step.name;
+
+      const detail = document.createElement('span');
+      detail.className = 'step-detail';
+      detail.textContent = step.summary || '';
+
+      li.append(marker, label, detail);
+      pipelineTrack.append(li);
+    });
+  };
+
+  /* ═══════════════════════════════════════════════
+     ELEMENT FACTORY
+     ═══════════════════════════════════════════════ */
+  const el = (tag, cls, text) => {
     const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = String(text);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = String(text);
     return node;
   };
 
-  const form = document.getElementById('ask-form');
-  const textarea = document.getElementById('ask');
-  const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
-  const stepsEl = document.getElementById('steps');
-  const resultEl = document.getElementById('result');
-  const announcer = document.getElementById('announcer');
-  const themeToggle = document.getElementById('theme-toggle');
-  const livingToggle = document.getElementById('living-toggle');
+  /* ═══════════════════════════════════════════════
+     ARTICLE CARD RENDER
+     ═══════════════════════════════════════════════ */
+  const renderCard = (art, index) => {
+    const folio = el('div', 'folio');
+    folio.style.animationDelay = `${index * 150}ms`;
 
-  const sessionId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
-  let pendingClarification = null;
-  let inFlight = false;
-  let requestSeq = 0;
-  let lastQuery = '';
+    const card = el('div', 'folio-card');
+    // Raking light layer
+    card.insertAdjacentHTML('beforeend', '<div class="raking-light" aria-hidden="true"></div>');
 
-  const announce = (msg) => {
-    if (announcer) announcer.textContent = msg;
-  };
+    const body = el('div', 'folio-body');
 
-  const renderSteps = (steps) => {
-    stepsEl.replaceChildren();
-    if (!steps || !steps.length) return;
-    steps.forEach((s) => {
-      const li = el('li', `step step--${s.status || 'skipped'}`);
-      li.append(el('span', 'step-name', s.name), el('span', 'step-summary', s.summary));
-      stepsEl.append(li);
-    });
-  };
+    // Kicker
+    body.append(el('p', 'article-kicker', art.part || 'Constitution of India'));
 
-  const renderLoading = () => {
-    resultEl.setAttribute('aria-busy', 'true');
-    resultEl.replaceChildren(el('p', 'status-msg', 'Searching the Constitution of India…'));
-    renderSteps([
-      { name: 'Guard', status: 'done', summary: 'Checking query…' },
-      { name: 'Understand', status: 'skipped', summary: 'Waiting…' },
-      { name: 'Clarify', status: 'skipped', summary: 'Waiting…' },
-      { name: 'Retrieve', status: 'skipped', summary: 'Waiting…' },
-      { name: 'Verify', status: 'skipped', summary: 'Waiting…' },
-      { name: 'Explain', status: 'skipped', summary: 'Waiting…' },
-    ]);
-  };
+    // Title row
+    const titleRow = el('div', 'article-title-row');
+    titleRow.append(el('h3', 'article-name',
+      `Article ${art.article_no}${art.title ? ' · ' + art.title : ''}`
+    ));
 
-  const renderArticleCard = (art) => {
-    const card = el('article', 'article-card');
+    // Action buttons
+    const actions = el('div', 'article-actions');
 
-    const head = el('div', 'article-head');
-    head.append(el('h3', 'article-title', `Article ${art.article_no}${art.title ? ' · ' + art.title : ''}`));
-    const actions = el('div', 'voice-controls');
-
-    if ('speechSynthesis' in window) {
-      const listenBtn = el('button', 'btn btn-ghost listen-btn', 'Listen');
-      listenBtn.type = 'button';
-      const stopBtn = el('button', 'btn btn-ghost stop-btn', 'Stop');
-      stopBtn.type = 'button';
-      stopBtn.addEventListener('click', () => {
-        window.speechSynthesis.cancel();
-      });
-      listenBtn.addEventListener('click', () => {
-        window.speechSynthesis.cancel();
-        const parts = [`Official text. ${art.quote || ''}`];
-        if (art.explanation) {
-          parts.push(`AI explanation. ${art.explanation}`);
-        }
-        parts.push(`Source. Article ${art.article_no}, ${art.part || ''}, ${art.source || 'Constitution of India'}.`);
-        parts.push(DEFAULT_DISCLAIMER);
-        parts.forEach((segment) => {
-          const words = segment.split(/\s+/);
-          for (let i = 0; i < words.length; i += 35) {
-            const chunk = words.slice(i, i + 35).join(' ');
-            if (!chunk) continue;
-            const utter = new SpeechSynthesisUtterance(chunk);
-            utter.lang = 'en-IN';
-            window.speechSynthesis.speak(utter);
-          }
-        });
-      });
-      actions.append(listenBtn, stopBtn);
-    }
-
-    const copyBtn = el('button', 'btn btn-ghost copy-btn', 'Copy quote');
+    // Copy
+    const copyBtn = el('button', 'action-btn', '');
     copyBtn.type = 'button';
+    copyBtn.title = 'Copy quote';
+    copyBtn.setAttribute('aria-label', 'Copy quote text');
+    copyBtn.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"/><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"/></svg><span>Copy</span>`;
     copyBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(art.quote || '');
-        copyBtn.textContent = 'Copied';
-        setTimeout(() => { copyBtn.textContent = 'Copy quote'; }, 1500);
-      } catch {
-        announce('Could not copy quote.');
-      }
+        copyBtn.classList.add('copied');
+        copyBtn.querySelector('span').textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.classList.remove('copied');
+          copyBtn.querySelector('span').textContent = 'Copy';
+        }, 2000);
+        announce('Quote copied to clipboard.');
+      } catch { announce('Could not copy.'); }
     });
     actions.append(copyBtn);
-    head.append(actions);
-    card.append(head);
 
-    const quoteBlock = el('section', 'block block-quote');
-    quoteBlock.append(el('p', 'block-label', 'Quote'));
+    // Bookmark
+    const bookmarkBtn = el('button', 'action-btn', '');
+    bookmarkBtn.type = 'button';
+    const isBookmarked = bookmarks.some(b => b.id === art.article_no);
+    bookmarkBtn.title = isBookmarked ? 'Remove bookmark' : 'Bookmark this Article';
+    bookmarkBtn.setAttribute('aria-label', bookmarkBtn.title);
+    bookmarkBtn.innerHTML = `<svg viewBox="0 0 20 20" fill="${isBookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${isBookmarked ? 0 : 1.5}" aria-hidden="true"><path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z"/></svg><span>${isBookmarked ? 'Saved' : 'Save'}</span>`;
+    bookmarkBtn.addEventListener('click', () => {
+      const idx = bookmarks.findIndex(b => b.id === art.article_no);
+      if (idx === -1) {
+        bookmarks.push({ id: art.article_no, title: art.title || `Article ${art.article_no}`, query: lastQuery });
+        bookmarkBtn.querySelector('span').textContent = 'Saved';
+        bookmarkBtn.querySelector('svg').setAttribute('fill', 'currentColor');
+        bookmarkBtn.querySelector('svg').setAttribute('stroke-width', '0');
+      } else {
+        bookmarks.splice(idx, 1);
+        bookmarkBtn.querySelector('span').textContent = 'Save';
+        bookmarkBtn.querySelector('svg').setAttribute('fill', 'none');
+        bookmarkBtn.querySelector('svg').setAttribute('stroke-width', '1.5');
+      }
+      localStorage.setItem('ss-bookmarks', JSON.stringify(bookmarks));
+      renderBookmarksStrip();
+    });
+    actions.append(bookmarkBtn);
+
+    // Listen
+    if ('speechSynthesis' in window) {
+      const listenBtn = el('button', 'action-btn', '');
+      listenBtn.type = 'button';
+      listenBtn.title = 'Read Article aloud';
+      listenBtn.setAttribute('aria-label', 'Read Article aloud');
+      listenBtn.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd"/></svg><span>Listen</span>`;
+      let speaking = false;
+      listenBtn.addEventListener('click', () => {
+        if (speaking) {
+          window.speechSynthesis.cancel();
+          speaking = false;
+          listenBtn.querySelector('span').textContent = 'Listen';
+          return;
+        }
+        speaking = true;
+        listenBtn.querySelector('span').textContent = 'Stop';
+        const text = `Article ${art.article_no}. ${art.quote || ''}. ${art.explanation ? 'Explanation. ' + art.explanation : ''}`;
+        const chunks = text.match(/.{1,200}(\s|$)/g) || [text];
+        chunks.forEach(chunk => {
+          const utter = new SpeechSynthesisUtterance(chunk.trim());
+          utter.lang = 'en-IN';
+          utter.onend = () => {
+            speaking = false;
+            listenBtn.querySelector('span').textContent = 'Listen';
+          };
+          window.speechSynthesis.speak(utter);
+        });
+      });
+      actions.append(listenBtn);
+    }
+
+    titleRow.append(actions);
+    body.append(titleRow);
+
+    // Quote block
+    const quoteBlock = el('div', 'block block-quote');
+    quoteBlock.append(el('p', 'block-label', 'Quote — verbatim constitutional text'));
     const quoteText = el('pre', 'quote-text', art.quote || '');
     quoteBlock.append(quoteText);
-    card.append(quoteBlock);
+    body.append(quoteBlock);
 
-    const explBlock = el('section', 'block block-explanation');
+    // Explanation block
+    const explBlock = el('div', 'block block-explanation');
     explBlock.append(el('p', 'block-label', 'AI-generated explanation'));
-    explBlock.append(
-      el(
-        'p',
-        'explanation-text',
-        art.explanation ? art.explanation : 'Explanation unavailable — please read the quote above.'
-      )
+    const explText = el('p',
+      'explanation-text' + (art.explanation ? '' : ' unavailable'),
+      art.explanation || 'Explanation unavailable — please read the quote above.'
     );
-    card.append(explBlock);
+    explBlock.append(explText);
+    body.append(explBlock);
 
-    const srcBlock = el('section', 'block block-source');
-    srcBlock.append(el('p', 'block-label', 'Source'));
-    srcBlock.append(
-      el(
-        'p',
-        'source-text',
-        `Article ${art.article_no} · ${art.part || ''} · ${art.source || 'Constitution of India'}`
-      )
-    );
-    card.append(srcBlock);
+    // Source stamp
+    const srcBlock = el('div', 'block block-source');
+    const stamp = el('div', 'source-stamp');
+    stamp.innerHTML = `<span class="stamp-article">Art. ${art.article_no}</span><span class="stamp-part">${art.part || 'Constitution'}</span>`;
+    const srcMeta = el('div', 'source-meta');
+    srcMeta.innerHTML = `<strong>${art.title ? art.title + ' · ' : ''}Article ${art.article_no}</strong><br>${art.part || ''}<br>${art.source || 'Constitution of India (SQLite)'}`;
+    srcBlock.append(stamp, srcMeta);
+    body.append(srcBlock);
 
-    return card;
+    card.append(body);
+    folio.append(card);
+    return folio;
+  };
+
+  /* ═══════════════════════════════════════════════
+     BOOKMARKS STRIP
+     ═══════════════════════════════════════════════ */
+  const renderBookmarksStrip = () => {
+    const existing = resultMount?.querySelector('.bookmarks-strip');
+    if (existing) existing.remove();
+    if (!bookmarks.length || !resultMount) return;
+
+    const strip = el('div', 'bookmarks-strip');
+    strip.setAttribute('aria-label', 'Saved Articles');
+    bookmarks.forEach(bm => {
+      const chip = el('button', 'bookmark-chip', `📌 Art. ${bm.id}`);
+      chip.type = 'button';
+      chip.title = bm.title;
+      chip.addEventListener('click', () => {
+        if (textarea) textarea.value = `What does Article ${bm.id} say?`;
+        submitQuery(`What does Article ${bm.id} say?`);
+      });
+      strip.append(chip);
+    });
+    resultMount.append(strip);
+  };
+
+  /* ═══════════════════════════════════════════════
+     RENDER RESPONSE
+     ═══════════════════════════════════════════════ */
+  const renderLoading = () => {
+    if (resultMount) {
+      resultMount.setAttribute('aria-busy', 'true');
+      resultMount.innerHTML = `
+        <div class="skeleton">
+          <div class="skeleton-card">
+            <div class="bar h-lg w-30"></div>
+            <div class="bar w-80"></div>
+            <div class="bar w-60"></div>
+            <div class="bar w-80"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="bar h-lg w-30"></div>
+            <div class="bar w-60"></div>
+            <div class="bar w-80"></div>
+          </div>
+        </div>`;
+    }
+
+    const skeletonSteps = STEP_ORDER.map(name => ({
+      name, status: 'skipped', summary: 'Waiting…'
+    }));
+    skeletonSteps[0].status = 'running';
+    skeletonSteps[0].summary = 'Checking query…';
+    renderPipeline(skeletonSteps);
   };
 
   const renderResponse = (data) => {
-    resultEl.setAttribute('aria-busy', 'false');
-    resultEl.replaceChildren();
-    renderSteps(data.steps || []);
+    if (!resultMount) return;
+    resultMount.setAttribute('aria-busy', 'false');
+    resultMount.innerHTML = '';
+
+    renderPipeline(data.steps || []);
 
     if (data.type === 'clarify') {
       pendingClarification = lastQuery;
-      const box = el('div', 'notice notice-clarify');
-      box.append(el('p', 'notice-title', 'One quick clarification'));
-      box.append(el('p', 'notice-body', data.message));
-      resultEl.append(box);
+      const notice = el('div', 'notice');
+      notice.append(
+        el('p', 'notice-title', 'One quick clarification'),
+        el('p', 'notice-body', data.message)
+      );
+      resultMount.append(notice);
       if (textarea) textarea.focus();
-    } else if (data.type === 'refuse' || data.type === 'not_found' || data.type === 'insufficient') {
-      const box = el('div', `notice notice-${data.type}`);
-      box.append(el('p', 'notice-body', data.message));
-      resultEl.append(box);
+
+    } else if (data.type === 'refuse') {
+      const notice = el('div', 'notice danger');
+      notice.append(
+        el('p', 'notice-title', 'Outside scope'),
+        el('p', 'notice-body', data.message)
+      );
+      resultMount.append(notice);
+
+    } else if (data.type === 'insufficient') {
+      const notice = el('div', 'notice warn');
+      notice.append(
+        el('p', 'notice-title', 'Not enough evidence'),
+        el('p', 'notice-body', data.message)
+      );
+      resultMount.append(notice);
+
     } else if (data.type === 'answer') {
-      if (data.message) {
-        resultEl.append(el('p', 'answer-intro', data.message));
-      }
-      (data.articles || []).forEach((art) => {
-        resultEl.append(renderArticleCard(art));
-      });
+      if (data.message) resultMount.append(el('p', 'answer-intro', data.message));
+
+      const grid = el('div', 'articles-grid');
+      (data.articles || []).forEach((art, i) => grid.append(renderCard(art, i)));
+      resultMount.append(grid);
+
       if (data.part_iii_note) {
-        resultEl.append(el('p', 'part-iii-note', data.part_iii_note));
+        resultMount.append(el('p', 'part-iii-note', data.part_iii_note));
       }
     }
 
-    resultEl.append(el('p', 'disclaimer', data.disclaimer || DEFAULT_DISCLAIMER));
+    if (data.disclaimer) {
+      resultMount.append(el('p', 'disclaimer', data.disclaimer));
+    }
+
+    renderBookmarksStrip();
     announce('Response ready.');
   };
 
   const renderError = (msg) => {
-    resultEl.setAttribute('aria-busy', 'false');
-    resultEl.replaceChildren();
-    const box = el('div', 'notice notice-error');
-    box.append(el('p', 'notice-body', msg || 'Server or network error. Please try again.'));
-    const retryBtn = el('button', 'btn btn-primary', 'Retry');
+    if (!resultMount) return;
+    resultMount.setAttribute('aria-busy', 'false');
+    const notice = el('div', 'notice danger');
+    const retryBtn = el('button', 'ghost-btn', 'Retry');
     retryBtn.type = 'button';
-    retryBtn.addEventListener('click', () => {
-      if (lastQuery) submitQuery(lastQuery);
-    });
-    box.append(retryBtn);
-    resultEl.append(box);
-    resultEl.append(el('p', 'disclaimer', DEFAULT_DISCLAIMER));
+    retryBtn.addEventListener('click', () => submitQuery(lastQuery));
+    notice.append(
+      el('p', 'notice-title', 'Something went wrong'),
+      el('p', 'notice-body', msg || 'Server or network error. Please try again.'),
+      Object.assign(el('div', 'notice-actions'), { innerHTML: '' })
+    );
+    notice.querySelector('.notice-actions').append(retryBtn);
+    resultMount.innerHTML = '';
+    resultMount.append(notice);
+    resultMount.append(el('p', 'disclaimer', DEFAULT_DISCLAIMER));
   };
+
+  /* ═══════════════════════════════════════════════
+     SUBMIT
+     ═══════════════════════════════════════════════ */
+  let reqSeq = 0;
 
   const submitQuery = async (rawQuery) => {
     const query = (rawQuery || '').trim();
@@ -189,9 +475,15 @@
 
     inFlight = true;
     lastQuery = query;
-    const mySeq = ++requestSeq;
-    if (submitBtn) submitBtn.disabled = true;
+    const mySeq = ++reqSeq;
+
+    if (askBtn) askBtn.disabled = true;
+    html.setAttribute('data-state', 'loading');
+    startProgress();
     renderLoading();
+
+    // Scroll results into view
+    document.getElementById('pipeline-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     const payload = {
       query,
@@ -205,35 +497,53 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (mySeq !== requestSeq) return;
+
+      if (mySeq !== reqSeq) return;
+      endProgress();
+
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        renderError(errData.detail || `Request failed (${res.status}).`);
+        const err = await res.json().catch(() => ({}));
+        renderError(err.detail || `Request failed (${res.status}).`);
+        html.setAttribute('data-state', 'server_error');
         return;
       }
+
       const data = await res.json();
-      if (mySeq !== requestSeq) return;
-      if (data.type !== 'clarify') {
-        pendingClarification = null;
-      }
+      if (mySeq !== reqSeq) return;
+
+      if (data.type !== 'clarify') pendingClarification = null;
+
+      html.setAttribute('data-state', data.type === 'answer' ? 'answer' :
+        data.type === 'clarify' ? 'clarify' :
+          data.type === 'refuse' ? 'refuse' :
+            data.type === 'insufficient' ? 'insufficient' : 'idle');
+
       renderResponse(data);
+
     } catch {
-      if (mySeq !== requestSeq) return;
+      if (mySeq !== reqSeq) return;
+      endProgress();
       renderError('Network error — could not reach the server.');
+      html.setAttribute('data-state', 'server_error');
     } finally {
-      if (mySeq === requestSeq) {
+      if (mySeq === reqSeq) {
         inFlight = false;
-        if (submitBtn) submitBtn.disabled = false;
+        if (askBtn) askBtn.disabled = false;
       }
     }
   };
 
-  if (form && textarea) {
+  /* ═══════════════════════════════════════════════
+     FORM EVENTS
+     ═══════════════════════════════════════════════ */
+  if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      submitQuery(textarea.value);
+      submitQuery(textarea?.value);
     });
+  }
 
+  if (textarea) {
     textarea.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
@@ -242,71 +552,17 @@
     });
   }
 
-  document.querySelectorAll('.chip').forEach((chip) => {
+  document.querySelectorAll('.chip').forEach(chip => {
     chip.addEventListener('click', () => {
-      if (!textarea) return;
-      textarea.value = chip.textContent || '';
-      submitQuery(textarea.value);
+      if (textarea) textarea.value = chip.textContent || '';
+      submitQuery(chip.textContent);
     });
   });
 
-  if (themeToggle) {
-    themeToggle.addEventListener('click', () => {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
-      themeToggle.setAttribute('aria-pressed', String(!dark));
-      const lbl = themeToggle.querySelector('.theme-label');
-      if (lbl) lbl.textContent = dark ? 'Dark' : 'Light';
-    });
-  }
-
-  if (livingToggle) {
-    livingToggle.addEventListener('click', () => {
-      const pressed = livingToggle.getAttribute('aria-pressed') === 'true';
-      livingToggle.setAttribute('aria-pressed', String(!pressed));
-      document.body.classList.toggle('still-ink', pressed);
-    });
-  }
-
-  document.querySelectorAll('input[name="mood"]').forEach((radio) => {
-    radio.addEventListener('change', (e) => {
-      document.documentElement.setAttribute('data-mood', e.target.value);
-    });
-  });
-
-  // Voice input (SpeechRecognition, en-IN, never auto-send)
-  const micBtn = document.getElementById('mic-btn');
+  /* ═══════════════════════════════════════════════
+     VOICE INPUT
+     ═══════════════════════════════════════════════ */
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const NUMBER_WORDS = {
-    zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5',
-    six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
-    eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15',
-    sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19',
-    twenty: '20', thirty: '30', forty: '40', fifty: '50', sixty: '60',
-    seventy: '70', eighty: '80', ninety: '90',
-  };
-  const normalizeSpokenArticles = (text) => {
-    return text.replace(
-      /\barticle\s+([a-z]+)(?:\s+([a-z]+))?(?:\s+([a-z]))?\b/gi,
-      (full, w1, w2, letter) => {
-        const n1 = NUMBER_WORDS[w1.toLowerCase()];
-        if (!n1) return full;
-        const n2 = w2 ? NUMBER_WORDS[w2.toLowerCase()] : null;
-        let num = n1;
-        let suffix = '';
-        if (n2 && Number(n1) >= 20) {
-          num = String(Number(n1) + Number(n2));
-          suffix = letter ? letter.toUpperCase() : '';
-        } else if (w2 && w2.length === 1) {
-          suffix = w2.toUpperCase();
-        } else if (w2 && !n2) {
-          return `Article ${num} ${w2}${letter ? ' ' + letter : ''}`;
-        }
-        return `Article ${num}${suffix}`;
-      }
-    );
-  };
-
   if (micBtn) {
     if (!SpeechRec || !textarea) {
       micBtn.hidden = true;
@@ -318,35 +574,37 @@
       let listening = false;
 
       micBtn.addEventListener('click', () => {
-        if (listening) {
-          rec.stop();
-          return;
-        }
-        if (textarea.value.trim() && !window.confirm('Replace existing text in the question box with voice input?')) {
-          return;
-        }
+        if (listening) { rec.stop(); return; }
+        if (textarea.value.trim() &&
+          !window.confirm('Replace existing text with voice input?')) return;
         listening = true;
         micBtn.classList.add('listening');
         micBtn.setAttribute('aria-pressed', 'true');
-        micBtn.textContent = 'Listening…';
+        micBtn.querySelector('span').textContent = 'Listening…';
         rec.start();
       });
 
-      rec.addEventListener('result', (event) => {
-        const transcript = Array.from(event.results)
-          .map((r) => r[0].transcript)
-          .join(' ');
-        textarea.value = normalizeSpokenArticles(transcript);
+      rec.addEventListener('result', (e) => {
+        const t = Array.from(e.results).map(r => r[0].transcript).join(' ');
+        textarea.value = t;
+        // Fire input event to update char counter
+        textarea.dispatchEvent(new Event('input'));
       });
 
-      const resetMic = () => {
+      const stopMic = () => {
         listening = false;
         micBtn.classList.remove('listening');
         micBtn.setAttribute('aria-pressed', 'false');
-        micBtn.textContent = 'Mic';
+        micBtn.querySelector('span').textContent = 'Speak';
       };
-      rec.addEventListener('end', resetMic);
-      rec.addEventListener('error', resetMic);
+      rec.addEventListener('end', stopMic);
+      rec.addEventListener('error', stopMic);
     }
   }
+
+  /* ═══════════════════════════════════════════════
+     INIT — render saved bookmarks on load
+     ═══════════════════════════════════════════════ */
+  renderBookmarksStrip();
+
 })();

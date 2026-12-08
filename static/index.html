@@ -1,102 +1,169 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light" data-mood="manuscript" data-state="idle">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Samvidhan Saathi: an educational assistant that quotes the Constitution of India and explains it in plain language.">
-  <meta name="theme-color" content="#f5f0e1">
+  <meta name="description" content="Samvidhan Saathi — Ask the Constitution of India a question and get the exact Article text with a plain-language explanation.">
+  <meta name="theme-color" content="#1a1035">
   <title>Samvidhan Saathi · The Living Constitution</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <div class="thread" aria-hidden="true"></div>
-  <a class="skip" href="#ask">Skip to question</a>
 
-  <header class="wrap masthead">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">स</span>
-      <div>
-        <p class="brand-name">Samvidhan Saathi</p>
-        <p class="brand-sub">The Living Constitution</p>
+  <!-- Ambient background canvas -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Top loading bar -->
+  <div class="progress-bar" id="progress-bar" aria-hidden="true"></div>
+
+  <a class="skip-link" href="#ask">Skip to question</a>
+
+  <!-- ═══ HEADER ═══ -->
+  <header class="site-header">
+    <div class="header-inner">
+
+      <div class="brand" role="banner">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg class="chakra-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
+            <circle cx="24" cy="24" r="3" fill="currentColor"/>
+            <!-- 24 spokes of the Ashoka Chakra -->
+            <g class="spokes" stroke="currentColor" stroke-width="1" opacity="0.7">
+              <line x1="24" y1="6" x2="24" y2="21"/>
+              <line x1="27.9" y1="6.3" x2="25.7" y2="21.1"/>
+              <line x1="31.6" y1="7.3" x2="27.3" y2="20.6"/>
+              <line x1="35" y1="9" x2="28.7" y2="19.5"/>
+              <line x1="38" y1="11.5" x2="29.7" y2="18.1"/>
+              <line x1="40.5" y1="14.5" x2="30.5" y2="16.3"/>
+              <line x1="42" y1="18" x2="30.9" y2="14.3"/>
+              <line x1="42.7" y1="21.9" x2="30.9" y2="12.1"/>
+              <line x1="42" y1="26" x2="30.5" y2="23.7"/>
+              <line x1="40.5" y1="29.5" x2="29.7" y2="21.9"/>
+              <line x1="38" y1="32.5" x2="28.7" y2="28.5"/>
+              <line x1="35" y1="35" x2="27.3" y2="27.4"/>
+              <line x1="31.6" y1="36.7" x2="25.7" y2="26.9"/>
+              <line x1="27.9" y1="37.7" x2="24.3" y2="26.9"/>
+              <line x1="24" y1="38" x2="24" y2="27"/>
+              <line x1="20.1" y1="37.7" x2="22.3" y2="26.9"/>
+              <line x1="16.4" y1="36.7" x2="20.7" y2="26.9"/>
+              <line x1="13" y1="35" x2="19.3" y2="27.4"/>
+              <line x1="10" y1="32.5" x2="18.3" y2="28.5"/>
+              <line x1="7.5" y1="29.5" x2="17.3" y2="21.9"/>
+              <line x1="6" y1="26" x2="16.5" y2="23.7"/>
+              <line x1="5.3" y1="21.9" x2="17.1" y2="12.1"/>
+              <line x1="6" y1="18" x2="17.1" y2="14.3"/>
+              <line x1="7.5" y1="14.5" x2="17.5" y2="16.3"/>
+            </g>
+          </svg>
+          <span class="brand-letter">स</span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Samvidhan Saathi</span>
+          <span class="brand-tagline">The Living Constitution</span>
+        </div>
       </div>
-    </div>
-    <div class="controls">
-      <button id="living-toggle" class="theme-toggle living-toggle" type="button" aria-pressed="true">
-        <span class="living-dots" aria-hidden="true"><span></span><span></span></span>
-        <span>Living ink</span>
-      </button>
-      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">
-        <span class="theme-icon" aria-hidden="true"></span>
-        <span class="theme-label">Dark</span>
-      </button>
+
+      <nav class="header-controls" aria-label="Display controls">
+        <div class="mood-strip" role="group" aria-label="Colour mood">
+          <button class="mood-btn active" data-mood="manuscript" title="Manuscript — Calm">𝑀</button>
+          <button class="mood-btn" data-mood="monsoon" title="Monsoon — Steady">ℳ</button>
+          <button class="mood-btn" data-mood="holi" title="Holi — Vivid">ℋ</button>
+          <button class="mood-btn" data-mood="dusk" title="Dusk — Quiet">𝒟</button>
+        </div>
+        <button id="theme-btn" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark/light">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>
+        </button>
+      </nav>
     </div>
   </header>
 
-  <div class="wrap">
-    <fieldset class="moods">
-      <legend>Mood</legend>
-      <div class="mood-options">
-        <label class="mood-option">
-          <input type="radio" name="mood" value="manuscript" checked>
-          <span class="mood-card"><span class="mood-swatch" data-swatch="manuscript" aria-hidden="true"></span><span class="mood-text"><span class="mood-name">Manuscript</span><span class="mood-tempo">Calm</span></span></span>
-        </label>
-        <label class="mood-option">
-          <input type="radio" name="mood" value="monsoon">
-          <span class="mood-card"><span class="mood-swatch" data-swatch="monsoon" aria-hidden="true"></span><span class="mood-text"><span class="mood-name">Monsoon</span><span class="mood-tempo">Steady</span></span></span>
-        </label>
-        <label class="mood-option">
-          <input type="radio" name="mood" value="holi">
-          <span class="mood-card"><span class="mood-swatch" data-swatch="holi" aria-hidden="true"></span><span class="mood-text"><span class="mood-name">Holi</span><span class="mood-tempo">Lively</span></span></span>
-        </label>
-        <label class="mood-option">
-          <input type="radio" name="mood" value="dusk">
-          <span class="mood-card"><span class="mood-swatch" data-swatch="dusk" aria-hidden="true"></span><span class="mood-text"><span class="mood-name">Dusk</span><span class="mood-tempo">Unhurried</span></span></span>
-        </label>
-      </div>
-    </fieldset>
-  </div>
+  <!-- ═══ HERO / ASK ═══ -->
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner">
 
-  <main class="wrap" id="main">
-    <section class="ask" aria-labelledby="ask-title">
-      <p class="eyebrow">An educational companion</p>
-      <h1 id="ask-title" class="ask-title">Ask the <span class="ink">Constitution of India</span> a question</h1>
-      <p class="ask-lede">Every answer shows the exact text first, explains it in the margin, and stamps where it came from.</p>
-
-      <form id="ask-form" class="ask-form" novalidate>
-        <label for="ask" class="sr-only">Your question about the Constitution</label>
-        <textarea id="ask" name="question" rows="3" placeholder="For example: What does the Constitution say about equality before law?" aria-describedby="ask-hint"></textarea>
-        <div class="ask-actions">
-          <span id="ask-hint" class="hint"><kbd>Enter</kbd> to ask · <kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
-          <button id="mic-btn" type="button" class="btn btn-ghost btn-mic" aria-pressed="false" title="Voice input (en-IN)">Mic</button>
-          <button type="submit" class="btn btn-primary">Ask Saathi</button>
+        <div class="hero-text">
+          <p class="eyebrow">Constitutional awareness assistant</p>
+          <h1 id="hero-title" class="hero-title">
+            Ask the <span class="gradient-text">Constitution<br>of India</span> anything
+          </h1>
+          <p class="hero-lede">
+            Every answer shows the <strong>exact Article text</strong>, explains it in plain language,
+            and tells you exactly where it came from.
+          </p>
         </div>
-      </form>
 
-      <div class="chips" role="group" aria-labelledby="chips-label">
-        <p id="chips-label" class="chips-label">Try an example</p>
-        <button type="button" class="chip">What does the Constitution say about equality?</button>
-        <button type="button" class="chip">Which Articles cover freedom of speech?</button>
-        <button type="button" class="chip">How is the President elected?</button>
-        <button type="button" class="chip">What are the Fundamental Duties?</button>
+        <!-- 3D input stage -->
+        <div class="stage-wrap" id="stage-wrap">
+          <div class="stage" id="input-stage">
+            <form id="ask-form" novalidate autocomplete="off">
+              <label for="ask-input" class="stage-label">Your question</label>
+              <textarea
+                id="ask-input"
+                name="question"
+                rows="3"
+                placeholder="e.g. The police arrested my brother without telling us why — what are his rights?"
+                aria-describedby="ask-hint char-count"
+                maxlength="1000"
+              ></textarea>
+              <div class="stage-footer">
+                <span id="ask-hint" class="hint-text"><kbd>Enter</kbd> to ask · <kbd>Shift+Enter</kbd> for newline</span>
+                <span id="char-count" class="char-count" aria-live="polite">0 / 1000</span>
+                <div class="stage-actions">
+                  <button id="mic-btn" type="button" class="ghost-btn mic-btn" aria-pressed="false" title="Voice input (en-IN)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+                    <span>Speak</span>
+                  </button>
+                  <button type="submit" class="primary-btn" id="ask-btn">
+                    <span>Ask Saathi</span>
+                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Example chips -->
+        <div class="chips-row" role="group" aria-label="Example questions">
+          <button class="chip" type="button">What does the Constitution say about equality?</button>
+          <button class="chip" type="button">Which Articles cover freedom of speech?</button>
+          <button class="chip" type="button">How is the President of India elected?</button>
+          <button class="chip" type="button">What are my Fundamental Rights if arrested?</button>
+          <button class="chip" type="button">What are the Directive Principles?</button>
+        </div>
+
       </div>
     </section>
 
-    <section class="path" aria-labelledby="path-title">
-      <h2 id="path-title" class="section-label">How this answer was made</h2>
-      <ol id="steps" class="steps"></ol>
+    <!-- ═══ PIPELINE TRACE ═══ -->
+    <section class="pipeline-section" id="pipeline-section" aria-labelledby="pipeline-title" hidden>
+      <div class="pipeline-inner">
+        <h2 id="pipeline-title" class="section-eyebrow">How this answer was built</h2>
+        <ol class="pipeline-track" id="pipeline-track" aria-label="Pipeline steps"></ol>
+      </div>
     </section>
 
-    <section class="result" aria-labelledby="result-title">
-      <h2 id="result-title" class="sr-only">Answer</h2>
-      <div id="result" aria-live="polite" aria-busy="false"></div>
+    <!-- ═══ RESULTS ═══ -->
+    <section class="results-section" id="results-section" aria-labelledby="results-title">
+      <div class="results-inner">
+        <h2 id="results-title" class="sr-only">Answer</h2>
+        <div id="result-mount" aria-live="polite" aria-busy="false"></div>
+      </div>
     </section>
+
   </main>
 
-  <footer class="wrap site-foot">
-    <p>Samvidhan Saathi · General constitutional awareness only, not legal advice.</p>
+  <!-- ═══ FOOTER ═══ -->
+  <footer class="site-footer">
+    <p>Samvidhan Saathi · General constitutional awareness only, not legal advice · <a href="https://legislative.gov.in/constitution-of-india/" target="_blank" rel="noopener">Official source</a></p>
   </footer>
 
-  <p id="announcer" class="sr-only" aria-live="polite"></p>
+  <!-- Accessibility announcer -->
+  <p id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></p>
 
   <script src="/static/app.js" defer></script>
 </body>

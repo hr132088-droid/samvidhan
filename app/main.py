@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 
 load_dotenv()
+
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -37,7 +38,6 @@ class ChatRequest(BaseModel):
 @lru_cache(maxsize=1)
 def _get_embedder():
     from fastembed import TextEmbedding
-
     return TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
 
 
@@ -47,18 +47,33 @@ def _embed_query(text: str) -> list[float]:
 
 
 def _map_steps(events: list[dict[str, Any]]) -> list[dict[str, str]]:
-    order = ["Guard", "Understand", "Clarify", "Retrieve", "Verify", "Explain"]
+    order = ["guard", "understand", "clarify", "retrieve", "verify", "explain"]
+    display = {
+        "guard": "Guard",
+        "understand": "Understand",
+        "clarify": "Clarify",
+        "retrieve": "Retrieve",
+        "verify": "Verify",
+        "explain": "Explain",
+    }
     by_name: dict[str, dict[str, str]] = {}
     for ev in events:
-        name = ev["step"].capitalize()
-        status = "stopped" if ev["status"] == "error" else ("done" if ev["status"] == "done" else "skipped")
+        name = ev["step"].lower()
+        status = (
+            "stopped" if ev["status"] == "error"
+            else ("done" if ev["status"] == "done" else "running")
+        )
         by_name[name] = {
-            "name": name,
+            "name": display.get(name, name.capitalize()),
             "status": status,
             "summary": ev.get("detail") or ("Completed." if status == "done" else "Stopped."),
         }
     return [
-        by_name.get(name, {"name": name, "status": "skipped", "summary": "Not run."})
+        by_name.get(name, {
+            "name": display.get(name, name.capitalize()),
+            "status": "skipped",
+            "summary": "Not run.",
+        })
         for name in order
     ]
 
@@ -83,6 +98,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    # Merge pending clarification context into the query
     effective_query = (
         f"{req.pending_clarification} {cleaned_query}"
         if req.pending_clarification
@@ -123,7 +139,10 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     if status == "abstain":
         return {
             "type": "insufficient",
-            "message": result.get("message") or "Not enough evidence in the Constitution to answer this question.",
+            "message": (
+                result.get("message")
+                or "Not enough evidence in the Constitution to answer this question."
+            ),
             "disclaimer": result.get("disclaimer", DISCLAIMER),
             "part_iii_note": None,
             "articles": [],
@@ -134,17 +153,15 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     for card in result.get("cards", []):
         src = card.get("source", {})
         expl = card.get("explanation")
-        articles.append(
-            {
-                "article_no": card["article_id"],
-                "title": src.get("title") or src.get("article_num", ""),
-                "quote": card["quote"],
-                "explanation": None if expl == FALLBACK_EXPLANATION else expl,
-                "part": f"Part {src.get('part_num', '')} — {src.get('part_name', '')}".strip(" —"),
-                "source": "Constitution of India (SQLite)",
-                "as_on": "2026-01-01",
-            }
-        )
+        articles.append({
+            "article_no": card["article_id"],
+            "title": src.get("title") or src.get("article_num", ""),
+            "quote": card["quote"],
+            "explanation": None if expl == FALLBACK_EXPLANATION else expl,
+            "part": f"Part {src.get('part_num', '')} — {src.get('part_name', '')}".strip(" —"),
+            "source": "Constitution of India (SQLite)",
+            "as_on": "2026-01-01",
+        })
 
     return {
         "type": "answer",

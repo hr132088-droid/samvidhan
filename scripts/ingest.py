@@ -18,15 +18,34 @@ PART_HEADER_RE = re.compile(
     re.MULTILINE,
 )
 
-# Matches either "Article 21. ..." or "21. Title.-..." (from constitution.pdf)
+# Article header regex — matches the article NUMBER only.
+# The title and ".-" delimiter are extracted from the body block during parse_articles()
+# because titles frequently span 2-3 lines with blank lines between them.
+#
+# Group 1: "Article 21." / "Article 21A."  — standard "Article N." prefix
+# Group 2: "21."  or "21A."               — number-first (most articles in this PDF)
+#
+# We deliberately do NOT try to capture the title here.
+# A number-first line is identified by the pattern: digit(s)+optional-letters + "."
+# at the start of a line, followed by a space and an uppercase letter (start of title).
+# This prevents matching clause references like "(1)" or footnote numbers.
 ARTICLE_START_RE = re.compile(
-    r"^(?:Article\s+(\d+[A-Z]*)\.\s*|(\d+[A-Z]*)\.\s+([^\n]+?)\.-)",
+    r"^(?:"
+    r"Article\s+(\d+[A-Z]*)\.\s*"       # Group 1: "Article 21."
+    r"|(\d+[A-Z]{0,3})\.\s+(?=[A-Z\[])" # Group 2: "21. T..." (uppercase or "[" follows)
+    r")",
     re.MULTILINE,
 )
 
 FOOTNOTE_LINE_RE = re.compile(
     r"^\s*\d+\.?\s+(?:Subs\.|Ins\.|Omitted|Added|Rep\.|See|Now|The|Cl\.|Sub-clause|Proviso).*$",
     re.MULTILINE,
+)
+
+# Amendment annotation lines like "1. Art. 38 renumbered as cl. (1) by the Constitution..."
+AMENDMENT_ANNOTATION_RE = re.compile(
+    r"^\s*\d+\.\s+(?:Art\.|Article)\s+\d+.*?(?:Amendment|Act)\b.*$",
+    re.MULTILINE | re.IGNORECASE,
 )
 
 
@@ -39,55 +58,57 @@ def extract_pdf_text(pdf_path: str) -> str:
 
 
 def clean_text(raw_text: str) -> str:
-    """Normalise Unicode, strip page headers/footers, footnotes, and extra whitespace."""
+    """Normalise Unicode, strip headers/footers/footnotes, fix PDF hyphenation."""
     text = raw_text
-    # Normalise Unicode characters (T-01-03, T-01-04, T-01-05)
+
+    # Normalise Unicode
     replacements = {
-        "\u201c": '"',
-        "\u201d": '"',
-        "\u2018": "'",
-        "\u2019": "'",
-        "\u2014": "-",
-        "\u2013": "-",
-        "\u00a0": " ",
-        "\x0c": "\n",
+        "\u201c": '"', "\u201d": '"',
+        "\u2018": "'", "\u2019": "'",
+        "\u2014": "-", "\u2013": "-",
+        "\u00a0": " ", "\x0c": "\n",
     }
     for src, dst in replacements.items():
         text = text.replace(src, dst)
 
-    # Remove inline footnote markers like 1[text] -> text
-    text = re.sub(r"\b\d+\[", "", text)
-    text = text.replace("]", "")
+    # Fix mid-word PDF line-wrap hyphenation: "Vice-\nPresident" → "Vice-President"
+    text = re.sub(r"-\n(\S)", r"-\1", text)
 
-    # Strip running page headers like "PART III - FUNDAMENTAL RIGHTS" or "THE CONSTITUTION OF INDIA"
+    # Remove inline footnote markers with their bracket content: 1[text] → text
+    text = re.sub(r"\d+\[([^\]]*)\]", r"\1", text)
+
+    # Strip amendment annotation lines
+    text = AMENDMENT_ANNOTATION_RE.sub("", text)
+
+    # Strip running page headers
     text = re.sub(
-        r"^\s*PART\s+[IVXLCDM]+[A-Z]?\s*-\s*[A-Z\s]+\s*$",
-        "",
-        text,
-        flags=re.MULTILINE,
+        r"^\s*PART\s+[IVXLCDM]+[A-Z]?\s*[-—]\s*[A-Z\s]+\s*$",
+        "", text, flags=re.MULTILINE,
     )
-    text = re.sub(r"^\s*THE\s+CONSTITUTION\s+OF\s+INDIA\s*$", "", text, flags=re.MULTILINE)
+    text = re.sub(
+        r"^\s*THE\s+CONSTITUTION\s+OF\s+INDIA\s*$",
+        "", text, flags=re.MULTILINE,
+    )
 
-    # Strip footnote lines (T-01-02)
+    # Strip footnote lines
     text = FOOTNOTE_LINE_RE.sub("", text)
 
     # Strip standalone page numbers
     text = re.sub(r"^\s*\d{1,3}\s*$", "", text, flags=re.MULTILINE)
 
-    # Collapse multiple spaces and excessive blank lines
+    # Collapse whitespace
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
 
 def _slice_body_region(text: str) -> str:
-    """If the text contains a Table of Contents before PART I, start from PART I."""
+    """Trim to the constitutional body — from PART I to the First Schedule."""
     matches = list(re.finditer(r"^PART\s+I\b", text, flags=re.MULTILINE))
     if len(matches) >= 2:
-        # First occurrence is TOC, second is actual body
-        text = text[matches[1].start() :]
+        text = text[matches[1].start():]
     elif len(matches) == 1:
-        text = text[matches[0].start() :]
+        text = text[matches[0].start():]
 
     sched = re.search(r"^FIRST\s+SCHEDULE\b", text, flags=re.MULTILINE)
     if sched:
@@ -99,7 +120,7 @@ def parse_articles(cleaned_text: str) -> list[dict[str, Any]]:
     """Parse cleaned Constitution text into structured Article dicts."""
     text = _slice_body_region(cleaned_text)
 
-    # Collect Part headers with their character offsets
+    # Collect Part headers with their offsets
     part_positions: list[tuple[int, str, str]] = []
     for m in PART_HEADER_RE.finditer(text):
         p_num = m.group(1).strip()
@@ -125,8 +146,9 @@ def parse_articles(cleaned_text: str) -> list[dict[str, Any]]:
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
         raw_block = text[start:end].strip()
 
+        # Determine article_id and title from which group matched
         if m.group(1):
-            # Matched "Article 21. ..."
+            # "Article 21. ..." — title is first non-clause line of body
             article_id = m.group(1).strip()
             lines = [ln.strip() for ln in raw_block.splitlines() if ln.strip()]
             if lines and not lines[0].startswith("(") and not lines[0].startswith("[") and len(lines) > 1:
@@ -135,11 +157,31 @@ def parse_articles(cleaned_text: str) -> list[dict[str, Any]]:
             else:
                 title = None
                 body = raw_block
-        else:
-            # Matched "21. Title.-Body"
+        elif m.group(2):
+            # "21. Title (possibly multiline).-Body"
+            # The match stops right after "21. " — the rest of the header + body is in raw_block.
+            # Find the ".-" delimiter that ends the title.
             article_id = m.group(2).strip()
-            title = m.group(3).strip().rstrip(".")
-            body = raw_block
+            delim = raw_block.find(".-")
+            if delim != -1:
+                raw_title = raw_block[:delim]
+                # Collapse whitespace/newlines in the title
+                title = " ".join(raw_title.split()).rstrip("-. ")
+                body = raw_block[delim + 2:].strip()
+            else:
+                # No ".-" found — treat entire block as body
+                title = None
+                body = raw_block
+        else:
+            continue
+
+        # Skip clearly non-Article numbers (schedule/appendix artefacts)
+        try:
+            numeric_part = int(re.match(r"\d+", article_id).group())  # type: ignore[union-attr]
+        except (AttributeError, ValueError):
+            continue
+        if numeric_part > 395:
+            continue
 
         if article_id in seen_ids:
             continue
@@ -150,18 +192,16 @@ def parse_articles(cleaned_text: str) -> list[dict[str, Any]]:
         if is_omitted and not body:
             body = "[Omitted.]"
 
-        articles.append(
-            {
-                "article_id": article_id,
-                "article_num": f"Article {article_id}",
-                "part_num": part_num,
-                "part_name": part_name,
-                "title": title,
-                "body": body,
-                "is_omitted": is_omitted,
-                "created_at": now_iso,
-            }
-        )
+        articles.append({
+            "article_id": article_id,
+            "article_num": f"Article {article_id}",
+            "part_num": part_num,
+            "part_name": part_name,
+            "title": title,
+            "body": body,
+            "is_omitted": is_omitted,
+            "created_at": now_iso,
+        })
 
     return articles
 
@@ -197,22 +237,30 @@ def insert_articles(db_path: str, articles: list[dict[str, Any]], rebuild: bool 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ingest Constitution PDF into SQLite.")
-    parser.add_argument("--pdf-path", default=DEFAULT_PDF_PATH, help="Path to constitution.pdf")
-    parser.add_argument("--db-path", default=DEFAULT_DB_PATH, help="Path to SQLite DB")
-    parser.add_argument("--chroma-path", default="chroma_store", help="Path to ChromaDB store")
-    parser.add_argument("--rebuild", action="store_true", help="Rebuild database from scratch")
-    parser.add_argument("--skip-embeddings", action="store_true", help="Skip FastEmbed + ChromaDB indexing")
+    parser.add_argument("--pdf-path", default=DEFAULT_PDF_PATH)
+    parser.add_argument("--db-path", default=DEFAULT_DB_PATH)
+    parser.add_argument("--chroma-path", default="chroma_store")
+    parser.add_argument("--rebuild", action="store_true")
+    parser.add_argument("--skip-embeddings", action="store_true")
     args = parser.parse_args()
 
+    print("Extracting PDF text…")
     raw_text = extract_pdf_text(args.pdf_path)
     cleaned = clean_text(raw_text)
     articles = parse_articles(cleaned)
     count = insert_articles(args.db_path, articles, rebuild=args.rebuild)
     print(f"Ingested {count} articles into {args.db_path}")
 
-    from scripts.chunking import run_chunking
-
-    chunk_count = run_chunking(db_path=args.db_path)
+    # Use importlib so this works whether run as "python scripts/ingest.py"
+    # or "python -m scripts.ingest" — avoids ModuleNotFoundError on scripts.chunking
+    import importlib.util, os
+    _spec = importlib.util.spec_from_file_location(
+        "chunking",
+        os.path.join(os.path.dirname(__file__), "chunking.py"),
+    )
+    _chunking = importlib.util.module_from_spec(_spec)  # type: ignore[arg-type]
+    _spec.loader.exec_module(_chunking)                  # type: ignore[union-attr]
+    chunk_count = _chunking.run_chunking(db_path=args.db_path)
     print(f"Wrote {chunk_count} chunks to db/chunks.json")
 
     if not args.skip_embeddings:
@@ -220,7 +268,12 @@ def main() -> None:
         from fastembed import TextEmbedding
         from app.db.chroma_client import get_chroma_client, reset_collection, upsert_chunks
 
-        chunks = [json.loads(line) for line in Path("db/chunks.json").read_text(encoding="utf-8").splitlines() if line.strip()]
+        chunks = [
+            json.loads(line)
+            for line in Path("db/chunks.json").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        print(f"Generating embeddings for {len(chunks)} chunks…")
         model = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
         docs = [c["body"] or " " for c in chunks]
         embeddings = [vec.tolist() for vec in model.embed(docs)]

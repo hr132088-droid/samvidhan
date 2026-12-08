@@ -11,6 +11,7 @@ from app.pipeline.guard import check_guard
 from app.pipeline.retrieve import retrieve
 from app.pipeline.understand import classify_query
 from app.pipeline.verify import verify_candidates
+from app.session_store import add_turn, build_context_query, get_history
 
 PART_III_NOTE = (
     "Note: Most Fundamental Rights under Part III apply against the State "
@@ -48,9 +49,10 @@ def run_pipeline(
     db_path: str = DEFAULT_DB_PATH,
     chroma_path: str = DEFAULT_CHROMA_PATH,
 ) -> dict[str, Any]:
-    """Execute the 6-step agent pipeline and return structured response dict."""
-    # 1. Guard
-    _emit(emit_fn, "guard", "running")
+    """Execute the 6-step agent pipeline and return a structured response dict."""
+
+    # --- 1. Guard ---
+    _emit(emit_fn, "guard", "running", "Checking if the question is safe and in scope…")
     is_safe, refusal_reason = check_guard(query)
     if not is_safe:
         _emit(emit_fn, "guard", "error", refusal_reason or "Refused")
@@ -61,19 +63,21 @@ def run_pipeline(
             "part_iii_note": None,
             "disclaimer": DISCLAIMER,
         }
-    _emit(emit_fn, "guard", "done")
+    _emit(emit_fn, "guard", "done", "Safe and in scope")
 
-    # 2. Understand
-    _emit(emit_fn, "understand", "running")
-    query_type = classify_query(query)
+    # --- 2. Understand ---
+    _emit(emit_fn, "understand", "running", "Classifying the type of question…")
+    history = get_history(session_id)
+    history_queries = [t["query"] for t in history]
+    query_type = classify_query(query, history=history_queries)
     _emit(emit_fn, "understand", "done", query_type)
 
-    # 3. Clarify
-    _emit(emit_fn, "clarify", "running")
+    # --- 3. Clarify ---
+    _emit(emit_fn, "clarify", "running", "Checking if more context is needed…")
     if needs_clarification(query_type, session_id):
         mark_clarified(session_id)
         question = get_clarification_question()
-        _emit(emit_fn, "clarify", "done", "clarification_requested")
+        _emit(emit_fn, "clarify", "done", "Clarification requested")
         return {
             "status": "clarify",
             "question": question,
@@ -81,23 +85,26 @@ def run_pipeline(
             "part_iii_note": None,
             "disclaimer": DISCLAIMER,
         }
-    _emit(emit_fn, "clarify", "done")
+    _emit(emit_fn, "clarify", "done", "No clarification needed")
 
-    # 4. Retrieve
-    _emit(emit_fn, "retrieve", "running")
+    # Build context-enriched query using prior session turns
+    effective_query = build_context_query(session_id, query)
+
+    # --- 4. Retrieve ---
+    _emit(emit_fn, "retrieve", "running", "Searching the Constitution (exact + keyword + semantic)…")
     candidates = retrieve(
-        query=query,
+        query=effective_query,
         embed_fn=embed_fn,
         db_path=db_path,
         chroma_path=chroma_path,
     )
-    _emit(emit_fn, "retrieve", "done", f"{len(candidates)} candidates")
+    _emit(emit_fn, "retrieve", "done", f"{len(candidates)} candidate(s) found")
 
-    # 5. Verify
-    _emit(emit_fn, "verify", "running")
+    # --- 5. Verify ---
+    _emit(emit_fn, "verify", "running", "Fetching verbatim text from the database…")
     verified = verify_candidates(candidates, db_path=db_path)
     if not verified:
-        _emit(emit_fn, "verify", "done", "abstained")
+        _emit(emit_fn, "verify", "done", "No verified articles — abstaining")
         return {
             "status": "abstain",
             "message": "Not enough evidence in the Constitution to answer this question.",
@@ -105,12 +112,12 @@ def run_pipeline(
             "part_iii_note": None,
             "disclaimer": DISCLAIMER,
         }
-    _emit(emit_fn, "verify", "done", f"{len(verified)} verified")
+    _emit(emit_fn, "verify", "done", f"{len(verified)} article(s) verified")
 
-    # 6. Explain
-    _emit(emit_fn, "explain", "running")
+    # --- 6. Explain ---
+    _emit(emit_fn, "explain", "running", "Generating plain-language explanation…")
     explanations = generate_explanations(query, verified)
-    _emit(emit_fn, "explain", "done")
+    _emit(emit_fn, "explain", "done", "Explanation ready")
 
     cards = []
     for art in verified:
@@ -134,7 +141,17 @@ def run_pipeline(
             }
         )
 
-    part_iii_note = PART_III_NOTE if any(_is_part_iii_article(c["article_id"]) for c in cards) else None
+    part_iii_note = (
+        PART_III_NOTE if any(_is_part_iii_article(c["article_id"]) for c in cards) else None
+    )
+
+    # Persist this turn in session history
+    add_turn(
+        session_id=session_id,
+        query=query,
+        article_ids=[c["article_id"] for c in cards],
+        query_type=query_type,
+    )
 
     return {
         "status": "ok",
