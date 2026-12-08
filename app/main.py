@@ -23,6 +23,42 @@ if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
+@app.on_event("startup")
+def _ensure_data_ready() -> None:
+    if not Path("db/constitution.db").exists() or not Path("chroma_store").exists():
+        from scripts.ingest import clean_text, extract_pdf_text, insert_articles, parse_articles
+        from scripts.chunking import run_chunking
+        import json
+        from app.db.chroma_client import get_chroma_client, reset_collection, upsert_chunks
+
+        raw = extract_pdf_text("data/constitution.pdf")
+        articles = parse_articles(clean_text(raw))
+        insert_articles("db/constitution.db", articles, rebuild=True)
+        run_chunking(db_path="db/constitution.db")
+        chunks = [
+            json.loads(line)
+            for line in Path("db/chunks.json").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        model = _get_embedder()
+        docs = [c["body"] or " " for c in chunks]
+        embs = [v.tolist() for v in model.embed(docs)]
+        ids = [c["article_id"] if c["chunk_index"] == 0 else f"{c['article_id']}_c{c['chunk_index']}" for c in chunks]
+        metas = [
+            {
+                "article_id": c["article_id"],
+                "article_num": c["article_num"],
+                "part_num": c["part_num"],
+                "part_name": c["part_name"],
+                "title": c["title"] or "",
+                "chunk_index": c["chunk_index"],
+            }
+            for c in chunks
+        ]
+        col = reset_collection(get_chroma_client("chroma_store"))
+        upsert_chunks(col, ids, docs, embs, metas)
+
+
 class ChatRequest(BaseModel):
     query: str
     session_id: str = "default"

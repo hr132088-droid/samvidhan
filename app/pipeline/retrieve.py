@@ -9,7 +9,7 @@ from app.db.sqlite_client import DEFAULT_DB_PATH, fts5_search, get_article_by_id
 
 ARTICLE_ID_RE = re.compile(r"\b(?:Article|Art\.?)\s*(\d+[A-Z]*)\b", re.IGNORECASE)
 RRF_K = 60
-DEFAULT_ABSTENTION_THRESHOLD = float(os.getenv("ABSTENTION_THRESHOLD", "0.35"))
+DEFAULT_ABSTENTION_THRESHOLD = float(os.getenv("ABSTENTION_THRESHOLD", "0.55"))
 
 
 def extract_article_ids(query: str) -> list[str]:
