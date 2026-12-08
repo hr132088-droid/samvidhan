@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pdfminer.six
+chromadb
+fastembed
+groq
+pydantic
+python-dotenv
+tiktoken
+pytest

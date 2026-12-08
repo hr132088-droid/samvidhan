@@ -1,0 +1,134 @@
+SAMVIDHAN SAATHI
+1. WHAT IS THE PROBLEM?
+The Constitution of India is the most important legal document in our country. It tells us what rights we have, what duties the government has, and how the country is run. But for most people, it is very hard to actually use.
+It has around 450 Articles, written in formal legal language. A student, a first-time reader, or an ordinary citizen usually opens it, gets lost in the wording, and gives up.
+On top of that, people almost never think in terms of Articles. Nobody says, "I want to read Article 21." They say things like:
+  - "The police arrested my brother and did not tell us why."
+  - "My landlord locked me out of my house."
+  - "Can my school stop me from practising my religion?"
+There is a big gap between how people describe their situation and how the Constitution is written. Most people cannot cross that gap without help.
+
+2. WHY DON'T EXISTING TOOLS SOLVE THIS?
+Constitution PDFs and official websites
+  The text is accurate, but you need to already know what to search for. They don't explain anything in simple words.
+Keyword search
+  It only works if you type the exact legal term or the Article number. Everyday language gives poor results.
+General AI chatbots
+  They explain things nicely, but they can be wrong while sounding completely sure. They may:
+    - make up an Article number,
+    - change the wording and still present it as a "quote",
+    - give an answer with no source to check.
+  For something like the Constitution, a wrong quote is worse than no answer, because people may trust it and repeat it.
+
+Legal advice platforms
+  They are built for individual cases, are often paid, and are not meant for general learning.
+
+So right now there is no simple, free tool that understands everyday questions, shows the exact original text, explains it in easy language, and is honest when it does not know.
+
+3. THE PROBLEM IN ONE PARAGRAPH
+People find it hard to understand the Constitution of India and to connect it with real-life situations. Existing tools are either accurate but hard to understand, or easy to understand but not always accurate. There is a need for an assistant that finds the relevant Articles from a normal question, shows the exact constitutional text from a trusted stored source, explains it separately in simple language, and clearly says so when a question is out of scope or there is not enough evidence to answer.
+
+
+4. WHAT WE WANT TO BUILD
+
+Samvidhan Saathi is a web-based AI assistant. A user types a question or describes a situation, and the assistant gives back three clearly separate things:
+
+  1. The exact quote
+     The original Article text, word for word, taken from our stored copy of the Constitution. The AI never writes or edits this part.
+
+  2. A simple explanation
+     The meaning in everyday language, written by the AI, but only based on the quote that was retrieved.
+
+  3. Source details
+     The Article number, the Part it belongs to, and where the text came from.
+
+Keeping these three parts separate is the heart of the project. The user can always tell what is the official text and what is the AI's explanation.
+
+
+5. WHAT THE SYSTEM SHOULD DO
+
+  - Answer direct questions such as "What does Article 14 say?"
+  - Understand situations described in normal language and suggest the Articles that may be relevant.
+  - Show the exact constitutional text for each Article it suggests.
+  - Give a separate, easy-to-read explanation.
+  - Show references and source information with every answer.
+  - Refuse politely when a question is outside its scope, unsafe, or an attempt to trick the AI (prompt injection).
+  - Ask one short, focused follow-up question when the user's question is too vague.
+  - Say clearly when it does not have enough evidence, instead of guessing.
+  - Show the steps the assistant goes through, so the user can see how the answer was built.
+
+
+6. HOW THE ASSISTANT WORKS (AGENT STEPS)
+
+The system works as a chain of six small steps, each with one job:
+
+  1. Guard step: checks whether the question is in scope, safe, and not a trick.
+  2. Understanding step: figures out what kind of question it is (direct Article question, situation, or something else).
+  3. Clarification step: asks one question if something important is missing.
+  4. Retrieval step: searches the stored Constitution for relevant Articles.
+  5. Verification step: checks that the Article numbers are real and pulls the exact text from the database.
+  6. Explanation step: writes the simple explanation using only the verified text.
+
+Important rule: the quoted text always comes from the database, never from AI-generated text.
+
+
+7. WHAT IS IN SCOPE AND WHAT IS NOT
+
+In scope
+  - The Constitution of India only.
+  - General awareness and education.
+  - Running locally, using free tools.
+
+Not in scope
+  - Personal legal advice (for example, "you should sue him").
+  - Predicting the result of a court case.
+  - Other laws, court judgments, or case law (IPC, BNS, Supreme Court rulings and so on).
+  - Laws of other countries.
+  - Drafting legal documents.
+
+The assistant is for constitutional awareness. It is not a lawyer.
+
+
+8. WHO WILL USE IT
+
+  - Students and teachers of civics, political science and law.
+  - Competitive exam aspirants.
+  - Ordinary citizens who want to know their basic rights.
+  - Researchers and educators who need quick, verified references.
+
+
+9. MAIN CHALLENGES
+
+  - Cleaning the Constitution: Splitting the PDF into properly numbered Articles is messy, because of amendments, omitted Articles, and sub-clauses.
+  - Matching everyday language to legal text: People describe problems in normal words, not legal terms.
+  - Stopping the AI from changing quotes: The design must make it impossible for the AI to alter or invent the quoted text.
+  - Knowing where to stop: The assistant must tell apart "what does the Constitution say?" from "what should I do legally?".
+  - Limited resources: We have to work with free tools, free API limits, and a short development time.
+
+
+10. HOW WE WILL KNOW IT WORKS (SUCCESS CRITERIA)
+
+  - Every quoted Article matches the stored source text exactly (100% quote accuracy).
+  - The right Articles are found for a prepared set of direct and situation-based test questions.
+  - Out-of-scope, unsafe and trick questions are handled correctly.
+  - Answers come fast enough for a live demo on a normal laptop.
+  - Every answer shows its sources.
+
+
+11. EXAMPLE
+
+User asks:
+  "My landlord locked me out of my house. Do I have any rights?"
+
+What Samvidhan Saathi does:
+  1. Checks that the question is safe and related to the Constitution.
+  2. Finds Articles that may be relevant.
+  3. Shows the exact text of those Articles from the database.
+  4. Explains in simple words what those Articles mean.
+  5. Adds a note that this is general awareness and not legal advice.
+
+If the question were "Which cricket team will win today?", the assistant would say it is outside its scope.
+
+13. EXPECTED OUTCOME
+
+A working web application where a user asks a question and gets a verified quote, a plain-language explanation, and source details, with a visible agent pipeline, and honest refusals or follow-up questions when the system cannot answer. The project should also be easy to extend later with semantic search, other legal texts, and regional languages.

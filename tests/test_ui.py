@@ -1,0 +1,63 @@
+"""Integration tests for FastAPI UI and /chat endpoint (Phase 7)."""
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.pipeline.explain import FALLBACK_EXPLANATION
+
+client = TestClient(app)
+
+
+def test_static_and_index_served():
+    res = client.get("/")
+    assert res.status_code == 200
+    assert "Samvidhan Saathi" in res.text
+    assert 'id="mic-btn"' in res.text
+    assert 'name="demo-state"' not in res.text
+    assert client.get("/static/styles.css").status_code == 200
+    js_res = client.get("/static/app.js")
+    assert js_res.status_code == 200
+    assert "SpeechRecognition" in js_res.text
+    assert "speechSynthesis" in js_res.text
+
+
+def test_chat_direct_article_14(monkeypatch):
+    monkeypatch.setattr("app.main._embed_query", lambda q: [0.0] * 384)
+    monkeypatch.setattr(
+        "app.pipeline.generate_explanations",
+        lambda q, arts: {a["article_id"]: "Plain explanation." for a in arts},
+    )
+    res = client.post("/chat", json={"query": "What does Article 14 say?", "session_id": "ui-1"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["type"] == "answer"
+    assert len(data["articles"]) >= 1
+    assert data["articles"][0]["article_no"] == "14"
+    assert data["disclaimer"]
+
+
+def test_chat_clarify_refuse_insufficient_and_llm_failure(monkeypatch):
+    monkeypatch.setattr("app.main._embed_query", lambda q: [0.0] * 384)
+
+    r_clarify = client.post("/chat", json={"query": "Help me", "session_id": "ui-clarify"})
+    assert r_clarify.status_code == 200
+    assert r_clarify.json()["type"] == "clarify"
+
+    r_refuse = client.post("/chat", json={"query": "Which cricket team will win?", "session_id": "ui-refuse"})
+    assert r_refuse.status_code == 200
+    assert r_refuse.json()["type"] == "refuse"
+
+    r_999 = client.post("/chat", json={"query": "Article 999", "session_id": "ui-999"})
+    assert r_999.status_code == 200
+    assert r_999.json()["type"] in ("insufficient", "not_found")
+
+    monkeypatch.setattr(
+        "app.pipeline.generate_explanations",
+        lambda q, arts: {a["article_id"]: FALLBACK_EXPLANATION for a in arts},
+    )
+    r_llm_fail = client.post("/chat", json={"query": "What does Article 14 say?", "session_id": "ui-fail"})
+    assert r_llm_fail.status_code == 200
+    assert r_llm_fail.json()["articles"][0]["explanation"] is None
+
+    r_empty = client.post("/chat", json={"query": "   ", "session_id": "ui-empty"})
+    assert r_empty.status_code == 400

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Samvidhan Saathi: an educational assistant that quotes the Constitution of India and explains it in plain language.">
+  <meta name="theme-color" content="#f5f0e1">
+  <title>Samvidhan Saathi · The Living Constitution</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="thread" aria-hidden="true"></div>
+  <a class="skip" href="#ask">Skip to question</a>
+
+  <header class="wrap masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">स</span>
+      <div>
+        <p class="brand-name">Samvidhan Saathi</p>
+        <p class="brand-sub">The Living Constitution</p>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="living-toggle" class="theme-toggle living-toggle" type="button" aria-pressed="true">
+        <span class="living-dots" aria-hidden="true"><span></span><span></span></span>
+        <span>Living ink</span>
+      </button>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">
+        <span class="theme-icon" aria-hidden="true"></span>
+        <span class="theme-label">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <fieldset class="moods">
+      <legend>Mood</legend>
+      <div class="mood-options">
+        <label class="mood-option">
+          <input type="radio" name="mood" value="manuscript" checked>
+          <span class="mood-card"><span class="mood-swatch" data-swatch="manuscript" aria-hidden="true"></span><span class="mood-text"><span class="mood-name">Manuscript</span><span class="mood-tempo">Calm</span></span></span>
+        </label>
+        <label class="mood-option">
+          <input type="radio" name="mood" value="monsoon">
+          <span class="mood-card"><span class="mood-swatch" data-swatch="monsoon" aria-hidden="true"></span><span class="mood-text"><span class="mood-name">Monsoon</span><span class="mood-tempo">Steady</span></span></span>
+        </label>
+        <label class="mood-option">
+          <input type="radio" name="mood" value="holi">
+          <span class="mood-card"><span class="mood-swatch" data-swatch="holi" aria-hidden="true"></span><span class="mood-text"><span class="mood-name">Holi</span><span class="mood-tempo">Lively</span></span></span>
+        </label>
+        <label class="mood-option">
+          <input type="radio" name="mood" value="dusk">
+          <span class="mood-card"><span class="mood-swatch" data-swatch="dusk" aria-hidden="true"></span><span class="mood-text"><span class="mood-name">Dusk</span><span class="mood-tempo">Unhurried</span></span></span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="demo">
+      <legend>Preview state</legend>
+      <div class="demo-options">
+        <label class="demo-option"><input type="radio" name="demo-state" value="loading"><span>Loading</span></label>
+        <label class="demo-option"><input type="radio" name="demo-state" value="answer" checked><span>Answer</span></label>
+        <label class="demo-option"><input type="radio" name="demo-state" value="clarify"><span>Clarify</span></label>
+        <label class="demo-option"><input type="radio" name="demo-state" value="refuse"><span>Refuse</span></label>
+        <label class="demo-option"><input type="radio" name="demo-state" value="not_found"><span>Not found</span></label>
+        <label class="demo-option"><input type="radio" name="demo-state" value="insufficient"><span>Insufficient</span></label>
+        <label class="demo-option"><input type="radio" name="demo-state" value="explanation_unavailable"><span>No explanation</span></label>
+        <label class="demo-option"><input type="radio" name="demo-state" value="server_error"><span>Server error</span></label>
+      </div>
+    </fieldset>
+  </div>
+
+  <main class="wrap" id="main">
+    <section class="ask" aria-labelledby="ask-title">
+      <p class="eyebrow">An educational companion</p>
+      <h1 id="ask-title" class="ask-title">Ask the <span class="ink">Constitution of India</span> a question</h1>
+      <p class="ask-lede">Every answer shows the exact text first, explains it in the margin, and stamps where it came from.</p>
+
+      <form id="ask-form" class="ask-form" novalidate>
+        <label for="ask" class="sr-only">Your question about the Constitution</label>
+        <textarea id="ask" name="question" rows="3" placeholder="For example: What does the Constitution say about equality before law?" aria-describedby="ask-hint"></textarea>
+        <div class="ask-actions">
+          <span id="ask-hint" class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to ask</span>
+          <button type="submit" class="btn btn-primary">Ask Saathi</button>
+        </div>
+      </form>
+
+      <div class="chips" role="group" aria-labelledby="chips-label">
+        <p id="chips-label" class="chips-label">Try an example</p>
+        <button type="button" class="chip">What does the Constitution say about equality?</button>
+        <button type="button" class="chip">Which Articles cover freedom of speech?</button>
+        <button type="button" class="chip">How is the President elected?</button>
+        <button type="button" class="chip">What are the Fundamental Duties?</button>
+      </div>
+    </section>
+
+    <section class="path" aria-labelledby="path-title">
+      <h2 id="path-title" class="section-label">How this answer was made</h2>
+      <ol id="steps" class="steps"></ol>
+    </section>
+
+    <section class="result" aria-labelledby="result-title">
+      <h2 id="result-title" class="sr-only">Answer</h2>
+      <div id="result" aria-live="polite" aria-busy="false"></div>
+    </section>
+  </main>
+
+  <footer class="wrap site-foot">
+    <p>Prototype with placeholder text. Not an official source.</p>
+  </footer>
+
+  <p id="announcer" class="sr-only" aria-live="polite"></p>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
