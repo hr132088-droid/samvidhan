@@ -41,7 +41,11 @@ class ExplanationResponse(BaseModel):
     explanations: list[ArticleExplanation]
 
 
-def _build_user_prompt(query: str, articles: list[dict[str, Any]]) -> str:
+def _build_user_prompt(
+    query: str,
+    articles: list[dict[str, Any]],
+    category: str | None = None,
+) -> str:
     blocks = []
     for art in articles:
         blocks.append(
@@ -49,7 +53,17 @@ def _build_user_prompt(query: str, articles: list[dict[str, Any]]) -> str:
             f"title: {art.get('title') or ''}\n"
             f"body: {art['body']}"
         )
-    return f"User question: {query}\n\nVerified Articles:\n" + "\n\n---\n\n".join(blocks)
+    header = f"User question: {query}\n\nVerified Articles:\n"
+    if category == "statutory_non_constitutional":
+        header = (
+            f"User question: {query}\n\n"
+            "Context: this matter is mainly governed by statutory law, not the "
+            "Constitution. The Articles below are the ONLY indirect constitutional "
+            "principles that genuinely apply. Explain them strictly as indirect "
+            "protections — do not suggest they directly govern the statutory issue.\n\n"
+            "Verified Articles:\n"
+        )
+    return header + "\n\n---\n\n".join(blocks)
 
 
 def _call_groq(
@@ -58,13 +72,14 @@ def _call_groq(
     query: str,
     articles: list[dict[str, Any]],
     timeout: float,
+    category: str | None = None,
 ) -> str:
     """Single model call; raises on any failure so the chain can try the next model."""
     completion = client.chat.completions.create(
         model=model,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": _build_user_prompt(query, articles)},
+            {"role": "user", "content": _build_user_prompt(query, articles, category)},
         ],
         temperature=0.2,
         timeout=timeout,
@@ -79,13 +94,15 @@ def generate_explanations(
     api_key: str | None = None,
     model: str | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    category: str | None = None,
 ) -> dict[str, str]:
     """Call Groq once to explain verified Articles. Returns {article_id: explanation}.
 
-    Tries the configured model first; if it is decommissioned (model_not_found)
-    or rate-limited, walks the fallback chain of currently-available free-tier
-    models. Any hard failure returns the fallback map — Quote and Source are
-    still served by the pipeline.
+    `category` tailors the framing: for statutory queries the LLM is told the
+    Articles are indirect constitutional principles only. Tries the configured
+    model first; on model_not_found / decommission / rate-limit it walks the
+    fallback chain, caching the first working model. Any hard failure returns
+    the fallback map — Quote and Source are still served by the pipeline.
     """
     fallback_map = {art["article_id"]: FALLBACK_EXPLANATION for art in articles}
     key = api_key or os.getenv("GROQ_API_KEY")
@@ -110,7 +127,7 @@ def generate_explanations(
     for candidate in chain:
         for attempt in range(1, RETRY_ATTEMPTS + 1):
             try:
-                raw_content = _call_groq(client, candidate, query, articles, timeout)
+                raw_content = _call_groq(client, candidate, query, articles, timeout, category)
                 parsed = ExplanationResponse.model_validate(json.loads(raw_content))
                 # Success — cache this model for all subsequent calls
                 _WORKING_MODEL = candidate

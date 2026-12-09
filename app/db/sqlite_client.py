@@ -25,6 +25,11 @@ STOPWORDS = {
     "you", "he", "she", "we", "they", "me", "him", "her", "us", "them",
     "my", "your", "his", "hers", "our", "their", "as", "if", "then",
     "than", "so", "such", "any", "all", "some", "there", "here",
+    # Generic tokens that weakly match hundreds of Articles — dropped so
+    # statutory/out-of-domain phrasing never drags in unrelated Articles
+    "act", "acts", "public", "person", "india", "law", "laws", "legal",
+    "drive", "driving", "money", "make", "tell", "say", "thing",
+    "matter", "want", "know", "get", "give", "help",
 }
 
 

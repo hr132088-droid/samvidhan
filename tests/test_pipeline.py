@@ -24,7 +24,7 @@ def test_pipeline_part_iii_note_and_disclaimer(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(
         "app.pipeline.generate_explanations",
-        lambda q, arts: {"21": "Plain explanation."},
+        lambda q, arts, **kw: {"21": "Plain explanation."},
     )
 
     events = []

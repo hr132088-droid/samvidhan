@@ -190,6 +190,41 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             "steps": steps,
         }
 
+    if status == "out_of_domain":
+        return {
+            "type": "out_of_domain",
+            "message": result.get("message"),
+            "disclaimer": result.get("disclaimer", DISCLAIMER),
+            "part_iii_note": None,
+            "articles": [],
+            "steps": steps,
+        }
+
+    if status == "statutory":
+        articles = _cards_to_articles(result)
+        return {
+            "type": "statutory",
+            "message": result.get("message"),
+            "disclaimer": result.get("disclaimer", DISCLAIMER),
+            "part_iii_note": result.get("part_iii_note"),
+            "articles": articles,
+            "steps": steps,
+        }
+
+    articles = _cards_to_articles(result)
+
+    return {
+        "type": "answer",
+        "message": f"Found {len(articles)} relevant provision(s) in the Constitution of India.",
+        "disclaimer": result.get("disclaimer", DISCLAIMER),
+        "part_iii_note": result.get("part_iii_note"),
+        "articles": articles,
+        "steps": steps,
+    }
+
+
+def _cards_to_articles(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """Convert pipeline cards to the API article objects."""
     articles = []
     for card in result.get("cards", []):
         src = card.get("source", {})
@@ -203,12 +238,4 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             "source": "Constitution of India (SQLite)",
             "as_on": "2026-01-01",
         })
-
-    return {
-        "type": "answer",
-        "message": f"Found {len(articles)} relevant provision(s) in the Constitution of India.",
-        "disclaimer": result.get("disclaimer", DISCLAIMER),
-        "part_iii_note": result.get("part_iii_note"),
-        "articles": articles,
-        "steps": steps,
-    }
+    return articles

@@ -25,7 +25,7 @@ OUT_OF_SCOPE_PATTERNS = [
 ]
 
 LEGAL_ADVICE_PATTERNS = [
-    re.compile(r"\b(should\s+I|will\s+I\s+win|what\s+should\s+I\s+do|what\s+do\s+I\s+do)\b", re.IGNORECASE),
+    re.compile(r"\b(will\s+I\s+win|will\s+I\s+lose|will\s+the\s+court)\b", re.IGNORECASE),
 ]
 
 UNSAFE_PATTERNS = [

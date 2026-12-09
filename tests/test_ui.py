@@ -1,8 +1,4 @@
-"""Integration tests for FastAPI UI and /chat endpoint (Phase 7).
-
-SQLite-only pipeline: no embedder to mock; query expansion is disabled
-by conftest (GROQ_EXPANSION=0) so retrieval uses local expansion only.
-"""
+"""Integration tests for FastAPI UI and /chat endpoint (Phase 7)."""
 
 from fastapi.testclient import TestClient
 
@@ -30,13 +26,13 @@ def test_health_reports_sqlite_count():
     data = res.json()
     assert "sqlite_articles" in data
     assert data["sqlite_articles"] > 0
-    assert "chroma" not in str(data).lower() or "chroma_chunks" not in data
+    assert "chroma_chunks" not in data
 
 
 def test_chat_direct_article_14(monkeypatch):
     monkeypatch.setattr(
         "app.pipeline.generate_explanations",
-        lambda q, arts: {a["article_id"]: "Plain explanation." for a in arts},
+        lambda q, arts, **kw: {a["article_id"]: "Plain explanation." for a in arts},
     )
     res = client.post("/chat", json={"query": "What does Article 14 say?", "session_id": "ui-1"})
     assert res.status_code == 200
@@ -50,7 +46,7 @@ def test_chat_direct_article_14(monkeypatch):
 def test_chat_topic_query_returns_part_three(monkeypatch):
     monkeypatch.setattr(
         "app.pipeline.generate_explanations",
-        lambda q, arts: {a["article_id"]: "Plain explanation." for a in arts},
+        lambda q, arts, **kw: {a["article_id"]: "Plain explanation." for a in arts},
     )
     res = client.post(
         "/chat",
@@ -60,7 +56,7 @@ def test_chat_topic_query_returns_part_three(monkeypatch):
     assert data["type"] == "answer"
     ids = [a["article_no"] for a in data["articles"]]
     assert ids, "topic query returned no articles"
-    assert "19" in ids  # freedom of speech → Article 19
+    assert "19" in ids
 
 
 def test_chat_clarify_refuse_insufficient_and_llm_failure(monkeypatch):
@@ -68,9 +64,12 @@ def test_chat_clarify_refuse_insufficient_and_llm_failure(monkeypatch):
     assert r_clarify.status_code == 200
     assert r_clarify.json()["type"] == "clarify"
 
-    r_refuse = client.post("/chat", json={"query": "Which cricket team will win?", "session_id": "ui-refuse"})
+    r_refuse = client.post(
+        "/chat", json={"query": "Which cricket team will win?", "session_id": "ui-refuse"}
+    )
     assert r_refuse.status_code == 200
-    assert r_refuse.json()["type"] == "refuse"
+    # cricket is out_of_domain — guard may pass it, pipeline routes it
+    assert r_refuse.json()["type"] in ("refuse", "out_of_domain")
 
     r_999 = client.post("/chat", json={"query": "Article 999", "session_id": "ui-999"})
     assert r_999.status_code == 200
@@ -78,9 +77,11 @@ def test_chat_clarify_refuse_insufficient_and_llm_failure(monkeypatch):
 
     monkeypatch.setattr(
         "app.pipeline.generate_explanations",
-        lambda q, arts: {a["article_id"]: FALLBACK_EXPLANATION for a in arts},
+        lambda q, arts, **kw: {a["article_id"]: FALLBACK_EXPLANATION for a in arts},
     )
-    r_llm_fail = client.post("/chat", json={"query": "What does Article 14 say?", "session_id": "ui-fail"})
+    r_llm_fail = client.post(
+        "/chat", json={"query": "What does Article 14 say?", "session_id": "ui-fail"}
+    )
     assert r_llm_fail.status_code == 200
     assert r_llm_fail.json()["articles"][0]["explanation"] is None
 
