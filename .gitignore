@@ -5,3 +5,5 @@ __pycache__/
 .pytest_cache/
 /db/
 chroma_store/
+db/chunks.json
+db/constitution.db

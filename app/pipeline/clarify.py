@@ -1,4 +1,8 @@
-"""Clarify step: ask one follow-up question for vague queries; track per-session state."""
+"""Clarify step: ask one follow-up question for vague queries; track per-session state.
+
+Only 'vague' intent triggers a clarification. 'direct', 'topic', and
+'situation' intents are all well-formed and proceed straight to retrieval.
+"""
 
 # In-process session store: session_id → number of clarifications asked
 _SESSION_CLARIFY_COUNT: dict[str, int] = {}
@@ -8,7 +12,6 @@ def needs_clarification(query_type: str, session_id: str) -> bool:
     """Return True only when the query is vague AND this session has not yet been clarified."""
     if query_type != "vague":
         return False
-    # Never ask more than once per session
     if _SESSION_CLARIFY_COUNT.get(session_id, 0) >= 1:
         return False
     return True

@@ -1,4 +1,14 @@
-"""Hybrid retrieval (Exact ID + FTS5 + Vector) with RRF fusion and Part III boosting."""
+"""Hybrid retrieval (Exact ID + FTS5 + Vector) with RRF fusion and Part III boosting.
+
+Design principles (fixed after deployed-app failure chain):
+- Recall-first: retrieval NEVER filters by similarity cutoff. All three paths
+  (exact, FTS5, vector) always return candidates; Step 5 (Verify) and the
+  abstention decision in the pipeline handle relevance filtering.
+- FTS5 joins keywords with OR so natural-language queries match constitutional
+  phrasing ("freedom of speech" → Article 19).
+- No intent-based metadata WHERE clauses — a 'situation' classification must
+  never restrict the candidate pool to the exclusion of Part III.
+"""
 
 import os
 import re
@@ -9,7 +19,15 @@ from app.db.sqlite_client import DEFAULT_DB_PATH, fts5_search, get_article_by_id
 
 ARTICLE_ID_RE = re.compile(r"\b(?:Article|Art\.?)\s*(\d+[A-Z]*)\b", re.IGNORECASE)
 RRF_K = 60
+
+# Note: the abstention threshold is no longer used as a hard cutoff inside
+# retrieval. It is only consulted by the pipeline as a last-resort signal when
+# ALL retrieval paths return empty. Kept for backwards compatibility.
 DEFAULT_ABSTENTION_THRESHOLD = float(os.getenv("ABSTENTION_THRESHOLD", "0.55"))
+
+# Recall sizes per path — deliberately generous. Verify + ranking handle precision.
+FTS_TOP_K = 10
+VECTOR_TOP_K = 8
 
 # Part III spans Articles 12–35 (Fundamental Rights).
 # Broad civic queries ("equality", "freedom", "rights") should surface these first.
@@ -20,7 +38,6 @@ PART_III_BOOST_KEYWORDS = re.compile(
     r"constitutional\s+remed|habeas\s+corpus|fundamental)\b",
     re.IGNORECASE,
 )
-# Articles 12-35 — the Part III range
 PART_III_IDS = {str(n) for n in range(12, 36)} | {
     "17", "18", "19A", "21A", "31A", "31B", "31C"
 }
@@ -39,8 +56,7 @@ def extract_article_ids(query: str) -> list[str]:
 
 
 def _part_iii_boost(art_id: str, query: str, boost: float = 0.25) -> float:
-    """Return an additive RRF score boost when the query is civic/rights-flavoured
-    and the article is in Part III (Articles 12-35)."""
+    """Additive RRF score boost for Part III articles on civic/rights queries."""
     if art_id in PART_III_IDS and PART_III_BOOST_KEYWORDS.search(query):
         return boost
     return 0.0
@@ -60,7 +76,11 @@ def rrf_fuse(
     best_dist: dict[str, float | None] = {}
 
     for rank, art_id in enumerate(exact_ids, start=1):
-        scores[art_id] = scores.get(art_id, 0.0) + 1.0 / (k + rank)
+        # Exact Article-ID references dominate: the user explicitly named
+        # these Articles, so they must outrank any FTS/vector-only match.
+        # 1/rank (k=1) yields 1.0, 0.5, 0.33… — far above fused RRF scores
+        # (max ~3/61 ≈ 0.05), guaranteeing exact hits sort first.
+        scores[art_id] = scores.get(art_id, 0.0) + 1.0 / rank
         best_chunk.setdefault(art_id, 0)
         best_dist.setdefault(art_id, None)
 
@@ -78,7 +98,6 @@ def rrf_fuse(
         else:
             best_dist[art_id] = min(best_dist[art_id], dist)  # type: ignore[arg-type]
 
-    # Apply Part III boost after fusion so it doesn't inflate individual path scores
     for art_id in list(scores.keys()):
         scores[art_id] += _part_iii_boost(art_id, query)
 
@@ -95,27 +114,41 @@ def retrieve(
     top_k: int = 5,
     db_path: str = DEFAULT_DB_PATH,
     chroma_path: str = DEFAULT_CHROMA_PATH,
-    abstention_threshold: float = DEFAULT_ABSTENTION_THRESHOLD,
+    abstention_threshold: float | None = None,  # kept for API compat, unused as cutoff
 ) -> list[tuple[str, int, float, float | None]]:
-    """Run hybrid retrieval and return [(article_id, chunk_index, rrf_score, cosine_distance)]."""
+    """Run hybrid retrieval and return [(article_id, chunk_index, rrf_score, cosine_distance)].
+
+    Recall-first: we never zero out results due to a similarity cutoff. The
+    vector path always returns the top VECTOR_TOP_K candidates regardless of
+    distance; FTS5 uses OR-joined keywords; exact Article IDs short-circuit
+    only when the user explicitly referenced a nonexistent Article.
+    """
+    # ── Path 1: exact Article-ID lookup ──────────────────────────────
     candidate_ids = extract_article_ids(query)
     exact_ids = [
         art_id for art_id in candidate_ids
         if get_article_by_id(art_id, db_path=db_path) is not None
     ]
+    # User explicitly named Article(s) that don't exist — that's a real miss
     if candidate_ids and not exact_ids:
         return []
 
-    fts_results = fts5_search(query, top_k=10, db_path=db_path)
+    # ── Path 2: FTS5 keyword search (OR-joined tokens) ───────────────
+    fts_results = fts5_search(query, top_k=FTS_TOP_K, db_path=db_path)
 
+    # ── Path 3: vector semantic search (no cutoff, always top-k) ────
     vector_results: list[tuple[str, int, float]] = []
     if embed_fn is not None:
-        query_emb = embed_fn(query)
-        vector_results = vector_search(query_emb, top_k=10, persist_dir=chroma_path)
+        try:
+            query_emb = embed_fn(query)
+            vector_results = vector_search(
+                query_emb, top_k=VECTOR_TOP_K, persist_dir=chroma_path
+            )
+        except Exception:
+            # Embedding failure must not kill the whole retrieval step —
+            # exact + FTS5 results can still proceed.
+            vector_results = []
 
-    # Abstention: no exact/FTS match and top vector score is below confidence threshold
-    if not exact_ids and not fts_results:
-        if not vector_results or vector_results[0][2] > abstention_threshold:
-            return []
-
+    # Fallback: if embedding unavailable, still fuse whatever we have.
+    # If ALL paths empty → genuinely nothing in the index (abstain upstream).
     return rrf_fuse(exact_ids, fts_results, vector_results, query=query, top_k=top_k)

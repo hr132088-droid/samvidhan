@@ -2,7 +2,11 @@
 
 import json
 from pathlib import Path
+import sys
 import time
+
+# Ensure project root is on sys.path regardless of invocation style
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient
 

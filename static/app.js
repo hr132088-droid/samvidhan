@@ -424,6 +424,19 @@
         el('p', 'notice-title', 'Not enough evidence'),
         el('p', 'notice-body', data.message)
       );
+      // Diagnostic hint: if retrieval genuinely found nothing, point the
+      // user (and the operator) at the /health endpoint
+      const hint = el('p', 'notice-body');
+      hint.style.fontSize = '0.8125rem';
+      hint.style.color = 'var(--text-muted)';
+      fetch('/health').then(r => r.json()).then(h => {
+        if (h.sqlite_articles === 0 || h.chroma_chunks === 0) {
+          hint.textContent = `Index problem detected — SQLite: ${h.sqlite_articles} articles, ChromaDB: ${h.chroma_chunks} chunks. The database appears empty on this server. Check /health for details.`;
+        } else {
+          hint.textContent = `Index is populated (SQLite: ${h.sqlite_articles} articles, ChromaDB: ${h.chroma_chunks} chunks). Try rephrasing with more specific constitutional terms.`;
+        }
+      }).catch(() => {});
+      notice.append(hint);
       resultMount.append(notice);
 
     } else if (data.type === 'answer') {

@@ -1,11 +1,16 @@
-"""ChromaDB persistent client wrapper for Samvidhan Saathi."""
+"""ChromaDB persistent client wrapper for Samvidhan Saathi.
+
+Paths are resolved relative to the project root so the vector store is
+found regardless of the process working directory.
+"""
 
 from pathlib import Path
 from typing import Any
 
 import chromadb
 
-DEFAULT_CHROMA_PATH = "chroma_store"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CHROMA_PATH = str(PROJECT_ROOT / "chroma_store")
 COLLECTION_NAME = "constitution"
 
 
@@ -59,13 +64,30 @@ def upsert_chunks(
     return total
 
 
+def count_chunks(
+    persist_dir: str = DEFAULT_CHROMA_PATH,
+    collection_name: str = COLLECTION_NAME,
+) -> int:
+    """Return total number of chunk documents in the collection (for /health)."""
+    try:
+        client = get_chroma_client(persist_dir)
+        collection = get_or_create_collection(client, name=collection_name)
+        return int(collection.count())
+    except Exception:
+        return 0
+
+
 def vector_search(
     query_embedding: list[float],
-    top_k: int = 10,
+    top_k: int = 8,
     persist_dir: str = DEFAULT_CHROMA_PATH,
     collection_name: str = COLLECTION_NAME,
 ) -> list[tuple[str, int, float]]:
-    """Query ChromaDB and return (article_id, chunk_index, cosine_distance) tuples."""
+    """Query ChromaDB and return (article_id, chunk_index, cosine_distance) tuples.
+
+    No similarity cutoff is applied here — always return top_k results.
+    Relevance filtering happens downstream in Verify, not in retrieval.
+    """
     try:
         client = get_chroma_client(persist_dir)
         collection = get_or_create_collection(client, name=collection_name)
