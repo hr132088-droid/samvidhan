@@ -1,11 +1,16 @@
-"""Six-step agent pipeline orchestrator for Samvidhan Saathi."""
+"""Six-step agent pipeline orchestrator for Samvidhan Saathi.
+
+SQLite-only retrieval: the Understand step expands the query (local synonym
+rules + optional Groq extraction), and Retrieve runs exact-ID + FTS5 BM25.
+No vector store, no embedding model — 512MB-deployment friendly.
+"""
 
 import re
 from typing import Any, Callable
 
-from app.db.chroma_client import DEFAULT_CHROMA_PATH
 from app.db.sqlite_client import DEFAULT_DB_PATH
 from app.pipeline.clarify import get_clarification_question, mark_clarified, needs_clarification
+from app.pipeline.expand import expand_query
 from app.pipeline.explain import generate_explanations
 from app.pipeline.guard import check_guard
 from app.pipeline.retrieve import retrieve
@@ -44,10 +49,9 @@ def _emit(
 def run_pipeline(
     query: str,
     session_id: str = "default",
-    embed_fn: Callable[[str], list[float]] | None = None,
     emit_fn: Callable[[dict[str, Any]], None] | None = None,
     db_path: str = DEFAULT_DB_PATH,
-    chroma_path: str = DEFAULT_CHROMA_PATH,
+    use_groq_expansion: bool | None = None,
 ) -> dict[str, Any]:
     """Execute the 6-step agent pipeline and return a structured response dict."""
 
@@ -65,11 +69,14 @@ def run_pipeline(
         }
     _emit(emit_fn, "guard", "done", "Safe and in scope")
 
-    # --- 2. Understand ---
-    _emit(emit_fn, "understand", "running", "Classifying the type of question…")
+    # --- 2. Understand (classify + expand) ---
+    _emit(emit_fn, "understand", "running", "Classifying the question and extracting constitutional terms…")
     history = get_history(session_id)
     history_queries = [t["query"] for t in history]
     query_type = classify_query(query, history=history_queries)
+
+    # Expand: local synonym rules + Groq article/keyword extraction (best effort)
+    expanded = expand_query(query, use_groq=use_groq_expansion)
     _emit(emit_fn, "understand", "done", query_type)
 
     # --- 3. Clarify ---
@@ -87,16 +94,21 @@ def run_pipeline(
         }
     _emit(emit_fn, "clarify", "done", "No clarification needed")
 
-    # Build context-enriched query using prior session turns
-    effective_query = build_context_query(session_id, query)
+    # Session-context enrichment (prior turn Articles)
+    context_query = build_context_query(session_id, query)
+    if context_query != query and "article_ids" in expanded:
+        # re-expand with context so prior Articles are also considered
+        ctx_expanded = expand_query(context_query, use_groq=False)
+        for aid in ctx_expanded["article_ids"]:
+            if aid not in expanded["article_ids"]:
+                expanded["article_ids"].append(aid)
 
-    # --- 4. Retrieve ---
-    _emit(emit_fn, "retrieve", "running", "Searching the Constitution (exact + keyword + semantic)…")
+    # --- 4. Retrieve (SQLite-only: exact + FTS5 on expanded query) ---
+    _emit(emit_fn, "retrieve", "running", "Searching the Constitution (Article IDs + full-text index)…")
     candidates = retrieve(
-        query=effective_query,
-        embed_fn=embed_fn,
+        query=context_query,
+        expanded=expanded,
         db_path=db_path,
-        chroma_path=chroma_path,
     )
     _emit(emit_fn, "retrieve", "done", f"{len(candidates)} candidate(s) found")
 
@@ -145,7 +157,6 @@ def run_pipeline(
         PART_III_NOTE if any(_is_part_iii_article(c["article_id"]) for c in cards) else None
     )
 
-    # Persist this turn in session history
     add_turn(
         session_id=session_id,
         query=query,

@@ -236,12 +236,14 @@ def insert_articles(db_path: str, articles: list[dict[str, Any]], rebuild: bool 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ingest Constitution PDF into SQLite.")
+    parser = argparse.ArgumentParser(
+        description="Ingest Constitution PDF into SQLite (PDF → clean → parse → insert → chunk)."
+    )
     parser.add_argument("--pdf-path", default=DEFAULT_PDF_PATH)
     parser.add_argument("--db-path", default=DEFAULT_DB_PATH)
-    parser.add_argument("--chroma-path", default="chroma_store")
     parser.add_argument("--rebuild", action="store_true")
-    parser.add_argument("--skip-embeddings", action="store_true")
+    parser.add_argument("--skip-embeddings", action="store_true",
+                        help="Deprecated: no embeddings are used anywhere (always a no-op).")
     args = parser.parse_args()
 
     print("Extracting PDF text…")
@@ -262,40 +264,7 @@ def main() -> None:
     _spec.loader.exec_module(_chunking)                  # type: ignore[union-attr]
     chunk_count = _chunking.run_chunking(db_path=args.db_path)
     print(f"Wrote {chunk_count} chunks to db/chunks.json")
-
-    if not args.skip_embeddings:
-        import json
-        from fastembed import TextEmbedding
-        from app.db.chroma_client import get_chroma_client, reset_collection, upsert_chunks
-
-        chunks = [
-            json.loads(line)
-            for line in Path("db/chunks.json").read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        ]
-        print(f"Generating embeddings for {len(chunks)} chunks…")
-        model = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
-        docs = [c["body"] or " " for c in chunks]
-        embeddings = [vec.tolist() for vec in model.embed(docs)]
-        ids = [
-            c["article_id"] if c["chunk_index"] == 0 else f"{c['article_id']}_c{c['chunk_index']}"
-            for c in chunks
-        ]
-        metadatas = [
-            {
-                "article_id": c["article_id"],
-                "article_num": c["article_num"],
-                "part_num": c["part_num"],
-                "part_name": c["part_name"],
-                "title": c["title"] or "",
-                "chunk_index": c["chunk_index"],
-            }
-            for c in chunks
-        ]
-        client = get_chroma_client(args.chroma_path)
-        collection = reset_collection(client)
-        indexed = upsert_chunks(collection, ids, docs, embeddings, metadatas)
-        print(f"Indexed {indexed} chunks into ChromaDB at {args.chroma_path}")
+    print("Embedding + ChromaDB indexing: run scripts/build_index.py")
 
 
 if __name__ == "__main__":

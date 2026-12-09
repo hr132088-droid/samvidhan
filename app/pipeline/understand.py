@@ -10,7 +10,7 @@ precision comes from ranking (RRF + Part III boost), not from filtering.
 
 import re
 
-from app.pipeline.retrieve import extract_article_ids
+from app.pipeline.expand import extract_article_ids_local as extract_article_ids
 
 VAGUE_QUERIES = {
     "my rights",

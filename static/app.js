@@ -430,10 +430,10 @@
       hint.style.fontSize = '0.8125rem';
       hint.style.color = 'var(--text-muted)';
       fetch('/health').then(r => r.json()).then(h => {
-        if (h.sqlite_articles === 0 || h.chroma_chunks === 0) {
-          hint.textContent = `Index problem detected — SQLite: ${h.sqlite_articles} articles, ChromaDB: ${h.chroma_chunks} chunks. The database appears empty on this server. Check /health for details.`;
+        if (h.sqlite_articles === 0) {
+          hint.textContent = `Index problem detected — SQLite database is empty (${h.sqlite_articles} articles). The pre-built db/ folder is missing on this server. Check /health for details.`;
         } else {
-          hint.textContent = `Index is populated (SQLite: ${h.sqlite_articles} articles, ChromaDB: ${h.chroma_chunks} chunks). Try rephrasing with more specific constitutional terms.`;
+          hint.textContent = `Index is populated (SQLite: ${h.sqlite_articles} articles). Try rephrasing with more specific constitutional terms.`;
         }
       }).catch(() => {});
       notice.append(hint);

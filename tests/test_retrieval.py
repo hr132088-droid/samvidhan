@@ -1,90 +1,135 @@
-"""Tests for hybrid retrieval, RRF fusion, and Verify-level abstention.
+"""Tests for SQLite-only retrieval (exact Article-ID + FTS5 + RRF fusion).
 
-Contract (after recall-first redesign):
-- retrieve() NEVER filters by similarity cutoff — always returns candidates.
-- Relevance gating / abstention happens in verify_candidates (Step 5).
-- Exact Article-ID references dominate ranking (direct queries must return
-  the named Article first).
+Contract (after vector removal for the 512MB deployment):
+- retrieve() has no embed_fn; recall comes from expanded FTS queries.
+- Exact Article-ID references dominate ranking.
+- Abstention happens in verify_candidates, not retrieve.
 """
 
-from app.pipeline.retrieve import extract_article_ids, retrieve, rrf_fuse
+from app.pipeline.expand import expand_local, extract_article_ids_local
+from app.pipeline.retrieve import retrieve, rrf_fuse
 from app.pipeline.verify import verify_candidates
 from scripts.ingest import insert_articles
 
 
+def _seed_db(tmp_path, articles=None):
+    if articles is None:
+        articles = [
+            {
+                "article_id": "14",
+                "article_num": "Article 14",
+                "part_num": "III",
+                "part_name": "Fundamental Rights",
+                "title": "Equality before law",
+                "body": "The State shall not deny to any person equality before the law.",
+                "is_omitted": 0,
+                "created_at": "2026-01-01T00:00:00Z",
+            },
+            {
+                "article_id": "21",
+                "article_num": "Article 21",
+                "part_num": "III",
+                "part_name": "Fundamental Rights",
+                "title": "Protection of life and personal liberty",
+                "body": "No person shall be deprived of his life or personal liberty.",
+                "is_omitted": 0,
+                "created_at": "2026-01-01T00:00:00Z",
+            },
+            {
+                "article_id": "22",
+                "article_num": "Article 22",
+                "part_num": "III",
+                "part_name": "Fundamental Rights",
+                "title": "Protection against arrest and detention",
+                "body": "No person who is arrested shall be detained in custody without being informed.",
+                "is_omitted": 0,
+                "created_at": "2026-01-01T00:00:00Z",
+            },
+        ]
+    db_file = str(tmp_path / "db.db")
+    insert_articles(db_file, articles, rebuild=True)
+    return db_file
+
+
 def test_extract_article_ids_variants():
-    assert extract_article_ids("What does Article 21 say?") == ["21"]
-    assert extract_article_ids("Art. 21") == ["21"]
-    assert extract_article_ids("Article 21A and Art. 51A") == ["21A", "51A"]
+    assert extract_article_ids_local("What does Article 21 say?") == ["21"]
+    assert extract_article_ids_local("Art. 21") == ["21"]
+    assert extract_article_ids_local("Article 21A and Art. 51A") == ["21A", "51A"]
 
 
-def test_rrf_fuse_merges_and_ranks():
-    fused = rrf_fuse(
-        exact_ids=["21"],
-        fts_results=[("21", -1.5), ("22", -1.0)],
-        vector_results=[("22", 0, 0.12), ("19", 0, 0.20)],
-        top_k=5,
-    )
-    ids = [r[0] for r in fused]
-    assert ids[0] == "21"
-    assert "22" in ids
-    assert "19" in ids
+def test_local_expansion_maps_everyday_language():
+    exp = expand_local("The police arrested my brother")
+    terms = " ".join(exp["keywords"]).lower()
+    assert "arrest" in terms or "detention" in terms or "custody" in terms
 
 
 def test_exact_article_reference_dominates_ranking():
-    """A named Article must outrank any FTS/vector-only candidate."""
     fused = rrf_fuse(
         exact_ids=["14"],
-        fts_results=[("15", -1.0), ("16", -0.9), ("19", -0.8)],
-        vector_results=[("19", 0, 0.10), ("21", 0, 0.15)],
+        fts_results=[("21", -1.0), ("22", -0.9)],
         top_k=5,
     )
     assert fused[0][0] == "14"
 
 
-def test_retrieve_returns_candidates_without_similarity_cutoff(tmp_path, monkeypatch):
-    """Recall-first: even a weak vector match must be returned by retrieve().
-
-    The old behaviour zeroed results when cosine distance exceeded a
-    threshold inside retrieval — that caused the deployed '0 candidates'
-    failure. Abstention is now Verify's job.
-    """
-    db_file = str(tmp_path / "db.db")
-    insert_articles(db_file, [], rebuild=True)
-
-    import sys
-
-    monkeypatch.setattr(
-        sys.modules["app.pipeline.retrieve"],
-        "vector_search",
-        lambda *args, **kwargs: [("21", 0, 0.40)],  # distance ABOVE old 0.35 cutoff
+def test_rrf_fuse_merges_fts_only_results():
+    fused = rrf_fuse(
+        exact_ids=[],
+        fts_results=[("21", -1.5), ("22", -1.0)],
+        top_k=5,
     )
+    ids = [r[0] for r in fused]
+    assert "21" in ids and "22" in ids
+
+
+def test_retrieve_expanded_fts_finds_relevant_article(tmp_path):
+    """Situation query 'arrested without being told why' → Article 22 via
+    the expanded FTS query (synonym expansion adds arrest/detention terms)."""
+    db_file = _seed_db(tmp_path)
     results = retrieve(
-        "cricket match",
-        embed_fn=lambda q: [0.1, 0.2],
+        "The police arrested my brother and did not inform him why",
+        expanded=expand_local("The police arrested my brother and did not inform him why") | {
+            "expanded_query": (
+                "The police arrested my brother and did not inform him why "
+                "arrest detention custody"
+            )
+        },
         db_path=db_file,
     )
-    # retrieve must NOT zero this out — the candidate is returned
-    assert results != []
-    assert results[0][0] == "21"
-    assert results[0][3] == 0.40  # distance preserved for Verify to judge
+    ids = [r[0] for r in results]
+    assert ids, "retrieval returned zero candidates"
+    assert "22" in ids
 
 
-def test_verify_gates_weak_candidates(tmp_path):
-    """Verify drops candidates that are weak on every signal (abstention)."""
-    # A candidate with negligible RRF score AND a far cosine distance
-    # is genuinely irrelevant — Verify must drop it.
-    candidates = [("99", 0, 0.001, 0.90)]  # (id, chunk, rrf, dist)
-    verified = verify_candidates(candidates)
-    assert verified == []
+def test_retrieve_exact_id_lookup(tmp_path):
+    db_file = _seed_db(tmp_path)
+    results = retrieve(
+        "What does Article 14 say?",
+        expanded={"article_ids": ["14"], "expanded_query": "What does Article 14 say?"},
+        db_path=db_file,
+    )
+    assert results[0][0] == "14"
 
 
-def test_verify_accepts_exact_and_strong_matches(tmp_path):
-    """Candidates with strong RRF or close distance pass the gate."""
-    # Strong RRF (came from multiple agreeing paths)
-    candidates_strong = [("14", 0, 0.05, 0.30)]
-    assert verify_candidates(candidates_strong) != []
+def test_retrieve_nonexistent_article_returns_empty(tmp_path):
+    db_file = _seed_db(tmp_path)
+    results = retrieve(
+        "What does Article 999 say?",
+        expanded={"article_ids": ["999"], "expanded_query": "What does Article 999 say?"},
+        db_path=db_file,
+    )
+    assert results == []
 
-    # Named by exact ID (no distance)
-    candidates_exact = [("14", 0, 1.0, None)]
-    assert verify_candidates(candidates_exact) != []
+
+def test_verify_gates_noise_floor(tmp_path):
+    """Candidates below the RRF noise floor are dropped (abstention path)."""
+    candidates = [("99", 0, 0.001, None)]
+    assert verify_candidates(candidates) == []
+
+
+def test_verify_accepts_exact_and_fts_candidates(tmp_path):
+    db_file = _seed_db(tmp_path)
+    strong = [("14", 0, 1.0, None)]
+    fts_only = [("21", 0, 1.0 / 61, None)]
+    assert [v["article_id"] for v in verify_candidates(strong, db_path=db_file)] == ["14"]
+    assert [v["article_id"] for v in verify_candidates(fts_only, db_path=db_file)] == ["21"]

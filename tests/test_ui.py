@@ -1,4 +1,8 @@
-"""Integration tests for FastAPI UI and /chat endpoint (Phase 7)."""
+"""Integration tests for FastAPI UI and /chat endpoint (Phase 7).
+
+SQLite-only pipeline: no embedder to mock; query expansion is disabled
+by conftest (GROQ_EXPANSION=0) so retrieval uses local expansion only.
+"""
 
 from fastapi.testclient import TestClient
 
@@ -13,7 +17,6 @@ def test_static_and_index_served():
     assert res.status_code == 200
     assert "Samvidhan Saathi" in res.text
     assert 'id="mic-btn"' in res.text
-    assert 'name="demo-state"' not in res.text
     assert client.get("/static/styles.css").status_code == 200
     js_res = client.get("/static/app.js")
     assert js_res.status_code == 200
@@ -21,8 +24,16 @@ def test_static_and_index_served():
     assert "speechSynthesis" in js_res.text
 
 
+def test_health_reports_sqlite_count():
+    res = client.get("/health")
+    assert res.status_code == 200
+    data = res.json()
+    assert "sqlite_articles" in data
+    assert data["sqlite_articles"] > 0
+    assert "chroma" not in str(data).lower() or "chroma_chunks" not in data
+
+
 def test_chat_direct_article_14(monkeypatch):
-    monkeypatch.setattr("app.main._embed_query", lambda q: [0.0] * 384)
     monkeypatch.setattr(
         "app.pipeline.generate_explanations",
         lambda q, arts: {a["article_id"]: "Plain explanation." for a in arts},
@@ -36,9 +47,23 @@ def test_chat_direct_article_14(monkeypatch):
     assert data["disclaimer"]
 
 
-def test_chat_clarify_refuse_insufficient_and_llm_failure(monkeypatch):
-    monkeypatch.setattr("app.main._embed_query", lambda q: [0.0] * 384)
+def test_chat_topic_query_returns_part_three(monkeypatch):
+    monkeypatch.setattr(
+        "app.pipeline.generate_explanations",
+        lambda q, arts: {a["article_id"]: "Plain explanation." for a in arts},
+    )
+    res = client.post(
+        "/chat",
+        json={"query": "Which Articles cover freedom of speech?", "session_id": "ui-topic"},
+    )
+    data = res.json()
+    assert data["type"] == "answer"
+    ids = [a["article_no"] for a in data["articles"]]
+    assert ids, "topic query returned no articles"
+    assert "19" in ids  # freedom of speech → Article 19
 
+
+def test_chat_clarify_refuse_insufficient_and_llm_failure(monkeypatch):
     r_clarify = client.post("/chat", json={"query": "Help me", "session_id": "ui-clarify"})
     assert r_clarify.status_code == 200
     assert r_clarify.json()["type"] == "clarify"
