@@ -1,7 +1,6 @@
 """Six-step agent pipeline orchestrator for Samvidhan Saathi.
 
 4-tier routing (classification from app/pipeline/expand.py):
-
   direct_constitutional      → clarify if vague → exact+FTS retrieve → verify
                                 → citizen-friendly explanation
   applied_constitutional     → exact+FTS retrieve (situation Articles) →
@@ -11,7 +10,6 @@
                                expand.py found a genuine indirect link
   out_of_domain              → friendly invite message, no retrieval
 """
-
 import re
 from typing import Any, Callable
 
@@ -31,6 +29,7 @@ from app.pipeline.understand import classify_query
 from app.pipeline.verify import verify_candidates
 from app.prompts import OUT_OF_DOMAIN_MESSAGE, STATUTORY_BRIDGE, STATUTORY_INTRO
 from app.session_store import add_turn, build_context_query, get_history
+from app.pipeline.agent import run_agent  # NEW IMPORT
 
 PART_III_NOTE = (
     "Note: Most Fundamental Rights under Part III apply against the State "
@@ -74,7 +73,7 @@ def run_pipeline(
 ) -> dict[str, Any]:
     """Execute the 6-step agent pipeline and return a structured response dict."""
 
-    # ── 1. Guard ─────────────────────────────────────────────────────
+    # 1. Guard
     _emit(emit_fn, "guard", "running", "Checking if the question is safe and in scope…")
     is_safe, refusal_reason = check_guard(query)
     if not is_safe:
@@ -88,7 +87,7 @@ def run_pipeline(
         }
     _emit(emit_fn, "guard", "done", "Safe and in scope")
 
-    # ── 2. Understand: classify (local + Groq) and expand ───────────
+    # 2. Understand: classify (local + Groq) and expand
     _emit(emit_fn, "understand", "running", "Classifying the question and extracting constitutional terms…")
     history = get_history(session_id)
     history_queries = [t["query"] for t in history]
@@ -97,7 +96,7 @@ def run_pipeline(
     query_type = classify_query(query, history=history_queries)
     _emit(emit_fn, "understand", "done", category)
 
-    # ── Route: out_of_domain — no retrieval, friendly invite ────────
+    # 3. Route: out_of_domain — no retrieval, friendly invite
     if category == CAT_OUT:
         _emit(emit_fn, "clarify", "done", "not needed")
         _emit(emit_fn, "retrieve", "done", "skipped — outside domain")
@@ -111,7 +110,7 @@ def run_pipeline(
             "disclaimer": DISCLAIMER,
         }
 
-    # ── 3. Clarify (only constitutional categories) ──────────────────
+    # 4. Clarify (only constitutional categories)
     _emit(emit_fn, "clarify", "running", "Checking if more context is needed…")
     if category in (CAT_DIRECT, CAT_APPLIED) and needs_clarification(query_type, session_id):
         mark_clarified(session_id)
@@ -126,7 +125,7 @@ def run_pipeline(
         }
     _emit(emit_fn, "clarify", "done", "No clarification needed")
 
-    # ── 4. Retrieve (category-gated) ────────────────────────────────
+    # 5. Retrieve (category-gated)
     context_query = build_context_query(session_id, query)
     _emit(emit_fn, "retrieve", "running", "Searching the Constitution…")
     candidates = retrieve(
@@ -136,7 +135,7 @@ def run_pipeline(
     )
     _emit(emit_fn, "retrieve", "done", f"{len(candidates)} candidate(s) found")
 
-    # ── 5. Verify ──────────────────────────────────────────────────
+    # 6. Verify
     _emit(emit_fn, "verify", "running", "Fetching verbatim text from the database…")
     verified = verify_candidates(candidates, db_path=db_path)
 
@@ -190,7 +189,7 @@ def run_pipeline(
             "disclaimer": DISCLAIMER,
         }
 
-    # ── direct / applied: abstain if nothing verified ───────────────
+    # 7. direct / applied: abstain if nothing verified
     if not verified:
         _emit(emit_fn, "verify", "done", "No verified articles — abstaining")
         return {
@@ -202,7 +201,7 @@ def run_pipeline(
         }
     _emit(emit_fn, "verify", "done", f"{len(verified)} article(s) verified")
 
-    # ── 6. Explain (citizen-friendly) ───────────────────────────────
+    # 8. Explain (citizen-friendly)
     _emit(emit_fn, "explain", "running", "Writing a plain-language explanation…")
     explanations = generate_explanations(query, verified, category=category)
     _emit(emit_fn, "explain", "done", "Explanation ready")

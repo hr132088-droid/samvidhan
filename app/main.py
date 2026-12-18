@@ -28,6 +28,7 @@ from pydantic import BaseModel
 load_dotenv()
 
 from app.pipeline import DISCLAIMER, run_pipeline
+from app.pipeline.agent import run_agent
 from app.pipeline.explain import FALLBACK_EXPLANATION
 from app.pipeline.guard import validate_query
 from app.db.sqlite_client import DEFAULT_DB_PATH, count_articles
@@ -156,6 +157,18 @@ def chat(req: ChatRequest) -> dict[str, Any]:
 
     status = result["status"]
     steps = _map_steps(events)
+
+    # Agentic pass: run the agent orchestrator (tool calls + retry loop).
+    agent_result = run_agent(
+        query=effective_query,
+        session_id=req.session_id,
+        db_path=DEFAULT_DB_PATH,
+        emit_fn=events.append,
+    )
+    agent_steps = agent_result.get("agent_steps", [])
+    if agent_steps:
+        result["agent_steps"] = agent_steps
+        result["retry_count"] = agent_result.get("retry_count", 0)
 
     if status == "refused":
         return {

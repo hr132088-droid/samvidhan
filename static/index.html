@@ -10,6 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js" defer></script>
 </head>
 <body>
 
@@ -82,7 +85,7 @@
 
   <!-- ═══ HERO / ASK ═══ -->
   <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
+    <section class="hero" id="hero" aria-labelledby="hero-title" data-section="hero">
       <div class="hero-inner">
 
         <div class="hero-text">
@@ -140,7 +143,7 @@
     </section>
 
     <!-- ═══ PIPELINE TRACE ═══ -->
-    <section class="pipeline-section" id="pipeline-section" aria-labelledby="pipeline-title" hidden>
+    <section class="pipeline-section" id="pipeline-section" aria-labelledby="pipeline-title" hidden data-section="how-agent">
       <div class="pipeline-inner">
         <h2 id="pipeline-title" class="section-eyebrow">How this answer was built</h2>
         <ol class="pipeline-track" id="pipeline-track" aria-label="Pipeline steps"></ol>
@@ -148,13 +151,12 @@
     </section>
 
     <!-- ═══ RESULTS ═══ -->
-    <section class="results-section" id="results-section" aria-labelledby="results-title">
+    <section class="results-section" id="results-section" aria-labelledby="results-title" hidden data-section="live-chat">
       <div class="results-inner">
         <h2 id="results-title" class="sr-only">Answer</h2>
         <div id="result-mount" aria-live="polite" aria-busy="false"></div>
       </div>
     </section>
-
   </main>
 
   <!-- ═══ FOOTER ═══ -->
@@ -162,9 +164,21 @@
     <p>Samvidhan Saathi · General constitutional awareness only, not legal advice · <a href="https://legislative.gov.in/constitution-of-india/" target="_blank" rel="noopener">Official source</a></p>
   </footer>
 
+<!-- ═══ EXPLORE ARTICLES ═══ -->
+<section class="explore-section" id="explore" aria-labelledby="explore-title" data-section="explore">
+  <div class="section-inner">
+    <h2 id="explore-title" class="section-eyebrow">Explore Articles</h2>
+    <p class="section-lead">Browse featured constitutional articles with 3D folio cards</p>
+    <div class="articles-grid" id="explore-articles">
+      <!-- Articles rendered by static/app.js -->
+    </div>
+  </div>
+</section>
+
   <!-- Accessibility announcer -->
   <p id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></p>
 
   <script src="/static/app.js" defer></script>
+  <script src="/static/three-scene.js" defer></script>
 </body>
 </html>

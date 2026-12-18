@@ -195,6 +195,102 @@
   };
 
   /* ═══════════════════════════════════════════════
+     AGENT REASONING TRACE PANEL
+     ═══════════════════════════════════════════════ */
+  const renderAgentTrace = (agentSteps) => {
+    if (!$('#agent-trace')) {
+      // Create the trace panel
+      const tracePanel = document.createElement('div');
+      tracePanel.id = 'agent-trace';
+      tracePanel.className = 'pipeline-section';
+      tracePanel.hidden = true;
+      tracePanel.innerHTML = `
+        <div class="section-eyebrow">Agent Reasoning Trace</div>
+        <button class="ghost-btn toggle-trace-btn" style="margin-bottom: .75rem; padding: .25rem .5rem; font-size: .75rem;">
+          🧠 Hide Trace
+        </button>
+        <ol class="agent-steps" start="1" style="margin: 0; padding-left: 1.25rem;">
+          <!-- Steps will be injected here -->
+        </ol>
+      `;
+      resultMount?.parentNode?.insertBefore(tracePanel, resultMount);
+
+      // Add toggle functionality
+      const toggleBtn = tracePanel.querySelector('.toggle-trace-btn');
+      const stepsList = tracePanel.querySelector('.agent-steps');
+
+      let isOpen = false;
+      const toggleTrace = () => {
+        isOpen = !isOpen;
+        tracePanel.hidden = !isOpen;
+        toggleBtn.textContent = isOpen ? '🧠 Hide Trace' : '🧠 Show Trace';
+        if (isOpen) {
+          stepsList.style.display = 'block';
+        } else {
+          stepsList.style.display = 'none';
+        }
+      };
+
+      toggleBtn.addEventListener('click', toggleTrace);
+
+      // Close on esc
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen) {
+          toggleTrace();
+        }
+      });
+
+      // Re-render steps when panel opens
+      const observer = new MutationObserver(() => {
+        if (!isOpen) return;
+        renderAgentSteps(stepsList, agentSteps);
+      });
+      observer.observe(tracePanel, { attributes: true, childList: true });
+
+      // Initial render
+      renderAgentSteps(stepsList, agentSteps);
+    }
+  };
+
+  const renderAgentSteps = (stepsList, agentSteps) => {
+    if (!stepsList || !agentSteps) return;
+    stepsList.innerHTML = '';
+
+    if (!agentSteps || agentSteps.length === 0) {
+      const li = document.createElement('li');
+      li.style.fontSize = '.75rem';
+      li.style.color = 'var(--text-muted)';
+      li.textContent = 'No agent steps recorded.';
+      stepsList.appendChild(li);
+      return;
+    }
+
+    agentSteps.forEach((s) => {
+      const li = document.createElement('li');
+      li.style.fontSize = '.75rem';
+      li.style.marginBottom = '.4rem';
+      li.style.color = 'var(--text)';
+
+      const toolName = s.tool.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      li.innerHTML = `
+        <div style="font-weight: 600; color: var(--primary); margin-bottom: .2rem;">
+          Step ${s.step}: ${toolName}
+        </div>
+        <div style="font-size: .65rem; color: var(--text-muted); margin-bottom: .1rem;">
+          Latency: ${s.latency_ms}ms | Retry: ${s.retry}/${s.note ? 'yes' : 'no'}
+        </div>
+        <div style="font-size: .6rem; color: var(--text-muted);">
+          <span title="Input:">${JSON.stringify(s.input).substring(0, 80)}${JSON.stringify(s.input).length > 80 ? '…' : ''}</span>
+          <span style="margin-left: 1ch;">→</span>
+          <span title="Output:">${JSON.stringify(s.output).substring(0, 80)}${JSON.stringify(s.output).length > 80 ? '…' : ''}</span>
+        </div>
+        ${s.note ? `<div style="font-size: .55rem; color: var(--accent-dark); margin-top: .1rem; font-style: italic;">⚠ ${s.note}</div>` : ''}
+      `;
+      stepsList.appendChild(li);
+    });
+  };
+
+  /* ═══════════════════════════════════════════════
      ELEMENT FACTORY
      ═══════════════════════════════════════════════ */
   const el = (tag, cls, text) => {
@@ -274,34 +370,85 @@
     });
     actions.append(bookmarkBtn);
 
-    // Listen
+    // Listen — sequential chunked speech with proper stop/reset
     if ('speechSynthesis' in window) {
       const listenBtn = el('button', 'action-btn', '');
       listenBtn.type = 'button';
       listenBtn.title = 'Read Article aloud';
       listenBtn.setAttribute('aria-label', 'Read Article aloud');
       listenBtn.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd"/></svg><span>Listen</span>`;
+
       let speaking = false;
+
+      const resetListen = () => {
+        speaking = false;
+        listenBtn.querySelector('span').textContent = 'Listen';
+        listenBtn.setAttribute('aria-pressed', 'false');
+      };
+
+      const speakSequential = (segments) => {
+        // Split into browser-safe chunks of ≤180 chars at word boundaries
+        const chunks = [];
+        segments.forEach(seg => {
+          if (!seg || !seg.trim()) return;
+          const words = seg.trim().split(/\s+/);
+          let current = '';
+          words.forEach(word => {
+            if ((current + ' ' + word).trim().length > 180) {
+              if (current.trim()) chunks.push(current.trim());
+              current = word;
+            } else {
+              current = current ? current + ' ' + word : word;
+            }
+          });
+          if (current.trim()) chunks.push(current.trim());
+        });
+
+        if (!chunks.length) { resetListen(); return; }
+
+        let idx = 0;
+        const speakNext = () => {
+          if (!speaking || idx >= chunks.length) { resetListen(); return; }
+          const utter = new SpeechSynthesisUtterance(chunks[idx]);
+          utter.lang = 'en-IN';
+          utter.rate = 0.95;
+          utter.pitch = 1.0;
+          utter.onend = () => { idx++; speakNext(); };
+          utter.onerror = (e) => {
+            // 'interrupted' fires when user stops — treat as normal stop
+            if (e.error !== 'interrupted') {
+              console.warn('Speech error:', e.error);
+            }
+            resetListen();
+          };
+          window.speechSynthesis.speak(utter);
+        };
+        speakNext();
+      };
+
       listenBtn.addEventListener('click', () => {
         if (speaking) {
           window.speechSynthesis.cancel();
-          speaking = false;
-          listenBtn.querySelector('span').textContent = 'Listen';
+          resetListen();
           return;
         }
         speaking = true;
         listenBtn.querySelector('span').textContent = 'Stop';
-        const text = `Article ${art.article_no}. ${art.quote || ''}. ${art.explanation ? 'Explanation. ' + art.explanation : ''}`;
-        const chunks = text.match(/.{1,200}(\s|$)/g) || [text];
-        chunks.forEach(chunk => {
-          const utter = new SpeechSynthesisUtterance(chunk.trim());
-          utter.lang = 'en-IN';
-          utter.onend = () => {
-            speaking = false;
-            listenBtn.querySelector('span').textContent = 'Listen';
-          };
-          window.speechSynthesis.speak(utter);
-        });
+        listenBtn.setAttribute('aria-pressed', 'true');
+
+        // Build what to say: title, then quote, then explanation if present
+        const segments = [
+          `Article ${art.article_no}.${art.title ? ' ' + art.title + '.' : ''}`,
+          'Official constitutional text.',
+          art.quote || '',
+        ];
+        if (art.explanation && !art.explanation.toLowerCase().includes('unavailable')) {
+          segments.push('Plain language explanation.');
+          segments.push(art.explanation);
+        }
+        segments.push(`Source: Article ${art.article_no}, ${art.part || 'Constitution of India'}.`);
+
+        speakSequential(segments);
       });
       actions.append(listenBtn);
     }
@@ -449,6 +596,11 @@
       if (data.part_iii_note) {
         resultMount.append(el('p', 'part-iii-note', data.part_iii_note));
       }
+    }
+
+    // Render agent reasoning trace panel if agent_steps are present
+    if (data.agent_steps && data.agent_steps.length > 0) {
+      renderAgentTrace(data.agent_steps);
     }
 
     if (data.disclaimer) {

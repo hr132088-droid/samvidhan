@@ -1,9 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════════
    Samvidhan Saathi — The Living Constitution
    Design language: constitutional chamber · depth · Indian palette
-   ═══════════════════════════════════════════════════════════════ */
-
-/* ── Custom properties ── */
+   ══════════════════════════════════════════════════════════════ */
 :root {
   /* Base palette — Manuscript (default) */
   --hue-ink: 258;
@@ -23,48 +21,31 @@
   --success:     oklch(0.60 0.14  145);
   --warn:        oklch(0.70 0.14  55);
   --danger:      oklch(0.60 0.18  20);
-
-  /* Elevation / shadows */
   --shadow-1: 0 1px 3px oklch(0 0 0 / .06), 0 4px 12px oklch(0 0 0 / .05);
   --shadow-2: 0 4px 16px oklch(0 0 0 / .10), 0 16px 40px oklch(0 0 0 / .08);
   --shadow-3: 0 8px 32px oklch(0 0 0 / .16), 0 32px 64px oklch(0 0 0 / .12);
   --shadow-inset: inset 0 1px 0 oklch(1 0 0 / .6), inset 0 -1px 0 oklch(0 0 0 / .06);
-
-  /* 3D depth tokens */
   --perspective: 1200px;
   --card-depth:  6px;
-
-  /* Typography */
-  --font-serif: "Crimson Pro", "Iowan Old Style", Georgia, "Noto Serif", serif;
-  --font-sans:  "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  /* Spacing */
   --radius:     0.75rem;
   --radius-lg:  1.25rem;
   --radius-xl:  2rem;
-
-  /* Animation */
   --ease:       cubic-bezier(0.22, 0.68, 0, 1.2);
   --ease-out:   cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in:    cubic-bezier(0.4, 0, 1, 1);
   --dur-fast:   160ms;
   --dur-mid:    320ms;
   --dur-slow:   600ms;
-
-  /* Layout */
   --max-w: 72rem;
   --header-h: 4rem;
-
   color-scheme: light;
 }
 
-/* ── Mood overrides ── */
 [data-mood="monsoon"] { --hue-ink: 215; --hue-gold: 168; }
 [data-mood="holi"]    { --hue-ink: 310; --hue-gold: 55;  }
 [data-mood="dusk"]    { --hue-ink: 275; --hue-gold: 25;  }
 [data-mood="kesari"]  { --hue-ink: 25;  --hue-gold: 48;  }
 
-/* ── Dark theme ── */
 [data-theme="dark"] {
   --bg:          oklch(0.14 0.03  var(--hue-ink));
   --surface:     oklch(0.19 0.04  var(--hue-ink));
@@ -106,8 +87,6 @@ a { color: var(--primary); }
   padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-
-/* ── Skip link ── */
 .skip-link {
   position: absolute; left: 1rem; top: -5rem; z-index: 100;
   padding: .5rem 1rem;
@@ -117,8 +96,7 @@ a { color: var(--primary); }
 }
 .skip-link:focus { top: 1rem; }
 
-/* ═══════════════════════════════════════
-   BACKGROUND CANVAS
+/* ── BACKGROUND CANVAS
    ═══════════════════════════════════════ */
 #bg-canvas {
   position: fixed; inset: 0; z-index: -1;
@@ -127,8 +105,7 @@ a { color: var(--primary); }
   opacity: .55;
 }
 
-/* ═══════════════════════════════════════
-   PROGRESS BAR
+/* ── PROGRESS BAR
    ═══════════════════════════════════════ */
 .progress-bar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 200;
@@ -155,8 +132,7 @@ a { color: var(--primary); }
   transition: transform .2s linear, opacity .4s .2s var(--ease-out);
 }
 
-/* ═══════════════════════════════════════
-   SITE HEADER
+/* ── SITE HEADER
    ═══════════════════════════════════════ */
 .site-header {
   position: sticky; top: 0; z-index: 50;
@@ -216,8 +192,7 @@ a { color: var(--primary); }
   background: var(--surface-2);
   cursor: pointer; font-size: .875rem;
   display: grid; place-items: center;
-  transition: border-color var(--dur-fast), transform var(--dur-fast),
-              background var(--dur-fast);
+  transition: border-color var(--dur-fast), transform var(--dur-fast), background var(--dur-fast);
 }
 .mood-btn:hover { border-color: var(--primary); transform: scale(1.12); }
 .mood-btn.active {
@@ -226,6 +201,7 @@ a { color: var(--primary); }
   color: var(--primary-fg);
 }
 
+/* Icon buttons */
 .icon-btn {
   width: 2.25rem; height: 2.25rem;
   border: 1px solid var(--border);
@@ -237,10 +213,10 @@ a { color: var(--primary); }
 .icon-btn:hover { border-color: var(--primary); transform: scale(1.08); }
 .icon-btn svg { width: 1rem; height: 1rem; color: var(--text-muted); }
 
-/* ═══════════════════════════════════════
-   HERO SECTION
+/* ── HERO SECTION
    ═══════════════════════════════════════ */
 .hero {
+  position: relative;
   min-height: calc(100svh - var(--header-h));
   display: flex; align-items: center;
   padding: 4rem 1.5rem 5rem;
@@ -285,7 +261,7 @@ a { color: var(--primary); }
 }
 .hero-lede strong { color: var(--text); font-weight: 600; }
 
-/* ── 3D Input Stage ── */
+/* 3D Input Stage */
 .stage-wrap {
   perspective: var(--perspective);
   perspective-origin: 50% 40%;
@@ -299,7 +275,7 @@ a { color: var(--primary); }
   transform: rotateX(6deg) rotateY(-2deg) translateZ(0);
   transform-style: preserve-3d;
   transition: transform var(--dur-slow) var(--ease-out),
-              box-shadow var(--dur-slow) var(--ease-out);
+            box-shadow var(--dur-slow) var(--ease-out);
   will-change: transform;
 }
 .stage:focus-within,
@@ -309,7 +285,6 @@ a { color: var(--primary); }
               0 0 0 1px var(--primary),
               var(--shadow-inset);
 }
-/* Pseudo depth layers behind the card */
 .stage-wrap::before,
 .stage-wrap::after {
   content: "";
@@ -331,6 +306,7 @@ a { color: var(--primary); }
   transform: rotateX(0deg) rotateY(0deg);
 }
 
+/* Stage label */
 .stage-label {
   display: block;
   font: 600 .75rem/1 var(--font-sans);
@@ -375,15 +351,6 @@ a { color: var(--primary); }
   font-size: .8em;
   background: var(--surface-2);
 }
-.char-count {
-  font: 500 .8125rem/1 var(--font-sans);
-  color: var(--text-muted);
-  transition: color var(--dur-fast);
-}
-.char-count.warn  { color: var(--warn); }
-.char-count.limit { color: var(--danger); }
-
-.stage-actions { display: flex; gap: .5rem; align-items: center; }
 
 /* Buttons */
 .primary-btn {
@@ -447,8 +414,7 @@ a { color: var(--primary); }
   transform: translateY(-1px);
 }
 
-/* ═══════════════════════════════════════
-   PIPELINE SECTION
+/* ═══ PIPELINE SECTION
    ═══════════════════════════════════════ */
 .pipeline-section {
   background: var(--surface);
@@ -485,6 +451,7 @@ a { color: var(--primary); }
   z-index: 0;
 }
 
+/* Step container */
 .pipeline-step {
   display: flex; flex-direction: column; align-items: center;
   gap: .5rem; padding: 0 .5rem;
@@ -574,6 +541,7 @@ a { color: var(--primary); }
   overflow: hidden;
 }
 
+/* Mobile adjustment */
 @media (max-width: 600px) {
   .pipeline-track { grid-template-columns: 1fr; }
   .pipeline-track::before { display: none; }
@@ -582,8 +550,7 @@ a { color: var(--primary); }
   .step-label, .step-detail { text-align: left; }
 }
 
-/* ═══════════════════════════════════════
-   RESULTS SECTION
+/* ═══ RESULTS SECTION
    ═══════════════════════════════════════ */
 .results-section { padding: 2.5rem 1.5rem 5rem; }
 .results-inner { max-width: var(--max-w); margin: 0 auto; }
@@ -632,7 +599,6 @@ a { color: var(--primary); }
   animation: rise var(--dur-slow) var(--ease-out) both;
 }
 
-/* Back sheets */
 .folio::before,
 .folio::after {
   content: "";
@@ -656,24 +622,22 @@ a { color: var(--primary); }
   box-shadow: var(--shadow-2);
   overflow: hidden;
   transition: transform var(--dur-slow) var(--ease-out),
-              box-shadow var(--dur-slow) var(--ease-out);
+            box-shadow var(--dur-slow) var(--ease-out);
 }
 .folio:hover .folio-card {
   transform: translateY(-4px) translateZ(12px);
   box-shadow: var(--shadow-3);
 }
-
-/* Manuscript page texture lines */
 .folio-card::before {
   content: "";
   position: absolute; inset: 0;
   background: repeating-linear-gradient(
     to bottom, transparent 0, transparent calc(1.6rem - 1px),
-    var(--border) calc(1.6rem - 1px), var(--border) 1.6rem
+    var(--border) calc(1.6rem - 1px),
+    var(--border) 1.6rem
   );
   opacity: .25; pointer-events: none;
 }
-/* Red margin line */
 .folio-card::after {
   content: "";
   position: absolute; top: 0; bottom: 0; left: 2rem;
@@ -776,7 +740,6 @@ a { color: var(--primary); }
   padding: .5rem .875rem;
   border: 2px solid var(--primary);
   outline: 1px solid var(--primary);
-  outline-offset: 3px;
   border-radius: .375rem;
   color: var(--primary);
   font: 600 .75rem/1.35 var(--font-sans);
@@ -856,8 +819,7 @@ a { color: var(--primary); }
 }
 .bookmark-chip:hover { border-color: var(--accent-dark); color: var(--accent-dark); }
 
-/* ═══════════════════════════════════════
-   SITE FOOTER
+/* ═══ SITE FOOTER
    ═══════════════════════════════════════ */
 .site-footer {
   padding: 1.5rem;
@@ -869,16 +831,14 @@ a { color: var(--primary); }
 .site-footer a { color: var(--primary); text-decoration: none; }
 .site-footer a:hover { text-decoration: underline; }
 
-/* ═══════════════════════════════════════
-   FOCUS / ACCESSIBILITY
-   ═══════════════════════════════════════ */
+/* ═══ FOCUS / ACCESSIBILITY
+   ════════════════════════════════════════ */
 :focus-visible {
   outline: 3px solid var(--accent); outline-offset: 2px;
   border-radius: .25rem;
 }
 
-/* ═══════════════════════════════════════
-   REDUCED MOTION
+/* ═══ REDUCED MOTION
    ═══════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -890,4 +850,17 @@ a { color: var(--primary); }
   .bar { background: var(--border); }
   .stage { transform: none; }
   .folio::before, .folio::after { display: none; }
+}
+
+/* ── 3D BACKGROUND CANVAS
+   ══════════════════════════════════════ */
+#3d-scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
 }
