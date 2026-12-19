@@ -8,3 +8,4 @@ httpx
 pdfminer.six
 tiktoken
 pytest
+openai
