@@ -79,6 +79,14 @@
         <button id="theme-btn" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark/light">
           <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>
         </button>
+        <!-- Language selector -->
+        <div class="lang-selector" role="group" aria-label="Language">
+          <button id="lang-btn" class="lang-btn active" data-lang="en" aria-pressed="true" title="English">EN</button>
+          <button id="lang-btn-hi" class="lang-btn" data-lang="hi" title="हिंदी">HI</button>
+          <button id="lang-btn-kn" class="lang-btn" data-lang="kn" title="ಕನ್ನಡ">KN</button>
+          <button id="lang-btn-ta" class="lang-btn" data-lang="ta" title="தமிழ்">TA</button>
+          <button id="lang-btn-te" class="lang-btn" data-lang="te" title="తెలుగు">TE</button>
+        </div>
       </nav>
     </div>
   </header>
@@ -164,16 +172,16 @@
     <p>Samvidhan Saathi · General constitutional awareness only, not legal advice · <a href="https://legislative.gov.in/constitution-of-india/" target="_blank" rel="noopener">Official source</a></p>
   </footer>
 
-<!-- ═══ EXPLORE ARTICLES ═══ -->
-<section class="explore-section" id="explore" aria-labelledby="explore-title" data-section="explore">
-  <div class="section-inner">
-    <h2 id="explore-title" class="section-eyebrow">Explore Articles</h2>
-    <p class="section-lead">Browse featured constitutional articles with 3D folio cards</p>
-    <div class="articles-grid" id="explore-articles">
-      <!-- Articles rendered by static/app.js -->
+  <!-- ═══ EXPLORE ARTICLES ═══ -->
+  <section class="explore-section" id="explore" aria-labelledby="explore-title" data-section="explore">
+    <div class="section-inner">
+      <h2 id="explore-title" class="section-eyebrow">Explore Articles</h2>
+      <p class="section-lead">Browse featured constitutional articles with 3D folio cards</p>
+      <div class="articles-grid" id="explore-articles">
+        <!-- Articles rendered by static/app.js -->
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
   <!-- Accessibility announcer -->
   <p id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></p>

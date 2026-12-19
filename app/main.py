@@ -42,6 +42,7 @@ class ChatRequest(BaseModel):
     query: str
     session_id: str = "default"
     pending_clarification: str | None = None
+    lang: str = "en"
 
 
 # ── Startup: verify the pre-built SQLite index (NO ingestion) ───────────

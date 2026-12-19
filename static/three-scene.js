@@ -1,258 +1,261 @@
-(() => {
-  'use strict';
+/* FastAPI application for Samvidhan Saathi (512MB-deployment friendly).
 
-  // ── Dependencies (guaranteed by index.html CDN scripts) ──
-  // Three.js loaded via: <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" defer>
-  // GSAP loaded via:    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" defer>
-  // ScrollTrigger loaded via: <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js" defer>
+Memory strategy:
+- NO vector store, NO embedding model (ChromaDB / fastembed / onnxruntime all
+  removed). Retrieval is SQLite FTS5 + exact Article IDs, with Groq query
+  expansion supplying constitutional keywords.
+- The SQLite database is pre-built locally (scripts/build_index.py →
+  scripts/ingest.py) and committed with the repo. The lifespan handler only
+  verifies the DB connection and runs gc.collect() — no startup ingestion.
+"""
 
-  /* ── Section Definitions ────────────────────────────────────────────── */
-  const SECTIONS = [
-    { id: 'hero', title: 'Hero' },
-    { id: 'how-agent', title: 'How the Agent Works' },
-    { id: 'live-chat', title: 'Live Chat & Trace' },
-    { id: 'explore', title: 'Explore Articles' }
-  ];
+import gc
+import os
 
-  /* ── Three.js Core Objects ──────────────────────────────────────────── */
-  let camera, scene, renderer;
-  let rafId = null;
-  const controls = {    // State tracked per section
-      section: 'hero',
-      cameraZ: 2,
-      rotation: { x: 0, y: 0 }
-    };
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MALLOC_ARENA_MAX", "2")
 
-  /* ── Init Three.js Scene ───────────────────────────────────────────── */
-  const initThree = () => {
-    // Create renderer
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.setClearColor(0x000000, 0);
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
 
-    // Append canvas to body (NOT to a parent — we create our own container)
-    const canvas = renderer.domElement;
-    canvas.style.position = 'fixed';
-    canvas.style.top = 0;
-    canvas.style.left = 0;
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.zIndex = -1;
-    canvas.style.pointerEvents = 'none';
-    document.body.appendChild(canvas);
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
-    // Create camera
-    camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, 0, 2);
+load_dotenv()
 
-    // Create scene
-    scene = new THREE.Scene();
+from app.pipeline import DISCLAIMER, run_pipeline
+from app.pipeline.agent import run_agent
+from app.pipeline.explain import FALLBACK_EXPLANATION
+from app.pipeline.guard import validate_query
+from app.db.sqlite_client import DEFAULT_DB_PATH, count_articles
 
-    // Add a subtle ambient light
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.5);
-    hemiLight.position.set(0, 100, 50);
-    scene.add(hemiLight);
+# ── Project-root-aware paths ────────────────────────────────────────────
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+STATIC_DIR = PROJECT_ROOT / "static"
 
-    // Add a directional light
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
-    dirLight.position.set(10, 10, 10);
-    scene.add(dirLight);
 
-    // Add a glowing "constitutional pillar" at center
-    const pillarGeometry = new THREE.CylinderGeometry(0.3, 0.5, 2, 32);
-    const pillarMaterial = new THREE.MeshStandardMaterial({
-      color: 0xffd700,
-      roughness: 0.2,
-      metalness: 0.8
-    });
-    const pillar = new THREE.Mesh(pillarGeometry, pillarMaterial);
-    pillar.position.set(0, 1, 0);
-    pillar.rotation.x = -Math.PI / 2;
-    scene.add(pillar);
+class ChatRequest(BaseModel):
+    query: str
+    session_id: str = "default"
+    pending_clarification: str | None = None
 
-    // Add golden parchment-like plane
-    const planeGeometry = new THREE.PlaneGeometry(8, 6);
-    const planeMaterial = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.5,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.6
-    });
-    const plane = new THREE.Mesh(planeGeometry, planeMaterial);
-    plane.rotation.x = -Math.PI / 2;
-    plane.position.set(0, -0.5, 0);
-    scene.add(plane);
 
-    // Add floating golden nodes (Ashoka-inspired)
-    const nodeCount = 20;
-    for (let i = 0; i < nodeCount; i++) {
-      const nodeGeometry = new THREE.SphereGeometry(0.1 + Math.random() * 0.2, 12, 12);
-      const nodeMaterial = new THREE.MeshStandardMaterial({
-        color: 0xffd700,
-        emissive: 0xffd700,
-        emissiveIntensity: 0.3 + Math.random() * 0.2,
-        roughness: 0.6,
-        metalness: 0.1
-      });
-      const node = new THREE.Mesh(nodeGeometry, nodeMaterial);
-      const radius = 3 + Math.random() * 4;
-      const theta = (i / nodeCount) * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      node.position.set(
-        radius * Math.sin(phi) * Math.cos(theta),
-        radius * Math.cos(phi),
-        radius * Math.sin(phi) * Math.sin(theta)
-      );
-      node.userData.speed = 0.02 + Math.random() * 0.03;
-      node.userData.axis = new THREE.Vector3(
-        Math.random() - 0.5,
-        Math.random() - 0.5,
-        Math.random() - 0.5
-      ).normalize();
-      scene.add(node);
+# ── Startup: verify the pre-built SQLite index (NO ingestion) ───────────
+def _verify_indexes() -> dict[str, Any]:
+    """Connect to the pre-built SQLite database and report the row count.
+
+    If the DB is missing/empty this logs a loud error — the deploy is missing
+    the committed db/ folder. It never attempts ingestion at runtime.
+    """
+    n = count_articles()
+    status = {"sqlite_articles": n, "sqlite_path": DEFAULT_DB_PATH}
+    if n == 0:
+        status["error"] = (
+            "SQLite index empty at startup. The db/constitution.db file must be "
+            "pre-built locally (python scripts/build_index.py) and committed."
+        )
+        print(f"[startup][ERROR] {status}")
+    else:
+        print(f"[startup] SQLite OK: {n} articles")
+    return status
+
+
+_STARTUP_STATUS: dict[str, Any] = {}
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Verify the SQLite connection and release interpreter memory."""
+    global _STARTUP_STATUS
+    _STARTUP_STATUS = _verify_indexes()
+    gc.collect()
+    yield
+    gc.collect()
+
+
+app = FastAPI(title="Samvidhan Saathi", version="2.0.0", lifespan=lifespan)
+
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+def _map_steps(events: list[dict[str, Any]]) -> list[dict[str, str]]:
+    order = ["guard", "understand", "clarify", "retrieve", "verify", "explain"]
+    display = {
+        "guard": "Guard",
+        "understand": "Understand",
+        "clarify": "Clarify",
+        "retrieve": "Retrieve",
+        "verify": "Verify",
+        "explain": "Explain",
     }
-
-    // Return the created objects so init() can use them
-    return { renderer, camera, scene };
-  };
-
-  /* ── GSAP ScrollTrigger Section Transitions ──────────────────────────── */
-  const initScrollTrigger = () => {
-    gsap.registerPlugin(ScrollTrigger);
-
-    // Kill any existing ScrollTriggers before creating new ones
-    ScrollTrigger.getAll().forEach((t) => t.kill());
-
-    SECTIONS.forEach((section, idx) => {
-      const startY = idx * window.innerHeight;
-      const endY = (idx + 1) * window.innerHeight - 1;
-
-      ScrollTrigger.create({
-        start: `top+=${startY} top`,
-        end: `top+=${endY} top`,
-        onEnter: () => onSectionEnter(section.id),
-        onEnterBack: () => onSectionEnter(section.id),
-        onLeave: () => onSectionLeave(section.id),
-        onLeaveBack: () => onSectionLeave(section.id),
-        onUpdate: (self) => {
-          const progress = self.progress;
-          updateCameraForSection(section.id, progress);
+    by_name: dict[str, dict[str, str]] = {}
+    for ev in events:
+        name = ev["step"].lower()
+        status = (
+            "stopped" if ev["status"] == "error"
+            else ("done" if ev["status"] == "done" else "running")
+        )
+        by_name[name] = {
+            "name": display.get(name, name.capitalize()),
+            "status": status,
+            "summary": ev.get("detail") or ("Completed." if status == "done" else "Stopped."),
         }
-      });
-    });
-  };
+    return [
+        by_name.get(name, {
+            "name": display.get(name, name.capitalize()),
+            "status": "skipped",
+            "summary": "Not run.",
+        })
+        for name in order
+    ]
 
-  /* ── Section Enter Handler ─────────────────────────────────────────── */
-  const onSectionEnter = (sectionId) => {
-    controls.section = sectionId;
 
-    // Update body class for theme/mood signaling
-    document.body.classList.remove('section-hero', 'section-how-agent', 'section-live-chat', 'section-explore');
-    document.body.classList.add(`section-${sectionId}`);
-
-    // Emit custom event for app.js to react to
-    const event = new CustomEvent('sectionChange', { detail: { section: sectionId } });
-    window.dispatchEvent(event);
-  };
-
-  /* ── Section Leave Handler ─────────────────────────────────────────── */
-  const onSectionLeave = (sectionId) => {
-    // optional: reset camera when leaving
-    updateCameraForSection('default', 0);
-  };
-
-  /* ── Update Camera + Lighting for Section ──────────────────────────── */
-  const updateCameraForSection = (sectionId, progress = 0) => {
-    const targetZ = {
-      hero: 2,
-      'how-agent': 1.8,
-      'live-chat': 1.5,
-      explore: 1.2
-    }[sectionId] || 2;
-
-    // Smoothly lerp camera toward the section's target depth
-    if (camera) {
-      camera.position.z += (targetZ - camera.position.z) * 0.05;
+@app.get("/health")
+def health() -> dict[str, Any]:
+    """Health check: reports the SQLite article count (no ChromaDB)."""
+    n = count_articles()
+    return {
+        "status": "ok" if n > 0 else "degraded",
+        "sqlite_articles": n,
+        "sqlite_path": DEFAULT_DB_PATH,
+        "startup": _STARTUP_STATUS,
     }
-  };
 
-  /* ── Animation Loop ──────────────────────────────────────────────────── */
-  const animate = () => {
-    rafId = requestAnimationFrame(animate);
 
-    // Rotate pillar slowly
-    if (scene && scene.children) {
-      scene.children.forEach(child => {
-        if (child.isMesh && child.userData && child.userData.speed) {
-          child.rotation.x += child.userData.speed;
-          child.rotation.y += child.userData.speed;
+@app.get("/")
+def index() -> FileResponse:
+    index_path = STATIC_DIR / "index.html"
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="Frontend not found.")
+    return FileResponse(str(index_path))
+
+
+@app.post("/chat")
+def chat(req: ChatRequest) -> dict[str, Any]:
+    try:
+        cleaned_query = validate_query(req.query)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    effective_query = (
+        f"{req.pending_clarification} {cleaned_query}"
+        if req.pending_clarification
+        else cleaned_query
+    )
+
+    events: list[dict[str, Any]] = []
+    result = run_pipeline(
+        query=effective_query,
+        session_id=req.session_id,
+        emit_fn=events.append,
+    )
+
+    status = result["status"]
+    steps = _map_steps(events)
+
+    # Agentic pass: run the agent orchestrator (tool calls + retry loop).
+    # Wrapped in try/except so an agent failure never breaks the /chat response.
+    try:
+        agent_result = run_agent(
+            query=effective_query,
+            session_id=req.session_id,
+            db_path=DEFAULT_DB_PATH,
+            emit_fn=events.append,
+        )
+        agent_steps = agent_result.get("agent_steps", [])
+        if agent_steps:
+            result["agent_steps"] = agent_steps
+            result["retry_count"] = agent_result.get("retry_count", 0)
+    except Exception as exc:  # noqa: BLE001 — degrade gracefully, still return answer
+        agent_steps = []
+        result["agent_steps"] = []
+        events.append({"step": "agent", "status": "error", "detail": str(exc)})
+        steps = _map_steps(events)  # re-map so the error step appears in the trace
+
+    if status == "refused":
+        return {
+            "type": "refuse",
+            "message": result.get("message") or "Request refused.",
+            "disclaimer": result.get("disclaimer", DISCLAIMER),
+            "part_iii_note": None,
+            "articles": [],
+            "steps": steps,
         }
-      });
+
+    if status == "clarify":
+        return {
+            "type": "clarify",
+            "message": result.get("question") or "Could you clarify your question?",
+            "disclaimer": result.get("disclaimer", DISCLAIMER),
+            "part_iii_note": None,
+            "articles": [],
+            "steps": steps,
+        }
+
+    if status == "abstain":
+        return {
+            "type": "insufficient",
+            "message": (
+                result.get("message")
+                or "Not enough evidence in the Constitution to answer this question."
+            ),
+            "disclaimer": result.get("disclaimer", DISCLAIMER),
+            "part_iii_note": None,
+            "articles": [],
+            "steps": steps,
+        }
+
+    if status == "out_of_domain":
+        return {
+            "type": "out_of_domain",
+            "message": result.get("message"),
+            "disclaimer": result.get("disclaimer", DISCLAIMER),
+            "part_iii_note": None,
+            "articles": [],
+            "steps": steps,
+        }
+
+    if status == "statutory":
+        articles = _cards_to_articles(result)
+        return {
+            "type": "statutory",
+            "message": result.get("message"),
+            "disclaimer": result.get("disclaimer", DISCLAIMER),
+            "part_iii_note": result.get("part_iii_note"),
+            "articles": articles,
+            "steps": steps,
+        }
+
+    articles = _cards_to_articles(result)
+
+    return {
+        "type": "answer",
+        "message": f"Found {len(articles)} relevant provision(s) in the Constitution of India.",
+        "disclaimer": result.get("disclaimer", DISCLAIMER),
+        "part_iii_note": result.get("part_iii_note"),
+        "articles": articles,
+        "steps": steps,
     }
 
-    // Gentle camera orbit based on active section
-    if (camera) {
-      const t = performance.now() * 0.0005;
-      camera.position.x = Math.sin(t) * controls.cameraZ * 0.3;
-      camera.position.y = Math.cos(t * 0.7) * controls.cameraZ * 0.2;
-      camera.lookAt(0, 0, 0);
-    }
 
-    if (renderer && scene) {
-      renderer.render(scene, camera);
-    }
-  };
-
-  /* ── Resize Handler ──────────────────────────────────────────────────── */
-  const handleResize = () => {
-    if (renderer) {
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-    }
-  };
-
-  /* ── Cleanup ──────────────────────────────────────────────────── */
-  const destroy = () => {
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-    ScrollTrigger.getAll().forEach((t) => t.kill());
-    if (renderer) {
-      renderer.dispose();
-      if (renderer.domElement && renderer.domElement.parentNode) {
-        renderer.domElement.parentNode.removeChild(renderer.domElement);
-      }
-    }
-    window.removeEventListener('resize', handleResize);
-  };
-
-  /* ── Startup ─────────────────────────────────────────────────────────── */
-  const init = () => {
-    const three = initThree();
-    renderer = three.renderer;
-    camera = three.camera;
-    scene = three.scene;
-    handleResize();
-
-    // Initialize ScrollTrigger after Three.js is ready
-    initScrollTrigger();
-
-    // Start animation loop
-    animate();
-
-    // Event listeners
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('beforeunload', destroy);
-  };
-
-  // Start when DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
+def _cards_to_articles(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """Convert pipeline cards to the API article objects."""
+    articles = []
+    for card in result.get("cards", []):
+        src = card.get("source", {})
+        expl = card.get("explanation")
+        articles.append({
+            "article_no": card["article_id"],
+            "title": src.get("title") or src.get("article_num", ""),
+            "quote": card["quote"],
+            "explanation": None if expl == FALLBACK_EXPLANATION else expl,
+            "part": f"Part {src.get('part_num', '')} — {src.get('part_name', '')}".strip(" —"),
+            "source": "Constitution of India (SQLite)",
+            "as_on": "2026-01-01",
+        })
+    return articles

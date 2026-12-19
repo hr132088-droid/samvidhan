@@ -6,6 +6,7 @@ import os
 from typing import Any
 
 from groq import Groq
+from openai import OpenAI
 from pydantic import BaseModel, ValidationError
 
 from app.prompts import SYSTEM_PROMPT
@@ -51,7 +52,7 @@ def _build_user_prompt(
         blocks.append(
             f"article_id: {art['article_id']}\n"
             f"title: {art.get('title') or ''}\n"
-            f"body: {art['body']}"
+            f"body: {art.get('body', '')}"
         )
     header = f"User question: {query}\n\nVerified Articles:\n"
     if category == "statutory_non_constitutional":
@@ -84,6 +85,35 @@ def _call_groq(
         temperature=0.2,
         timeout=timeout,
         response_format={"type": "json_object"},
+    )
+    return completion.choices[0].message.content or ""
+
+
+def _call_gemini(
+    query: str,
+    articles: list[dict[str, Any]],
+    timeout: float,
+    category: str | None = None,
+) -> str:
+    """Fall back to Gemini via OpenAI-compatible endpoint."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY not set")
+
+    model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+    client = OpenAI(
+        api_key=api_key,
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+        timeout=timeout,
+    )
+
+    completion = client.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": _build_user_prompt(query, articles, category)},
+        ],
+        temperature=0.2,
     )
     return completion.choices[0].message.content or ""
 
@@ -121,6 +151,19 @@ def generate_explanations(
         client = Groq(api_key=key, timeout=timeout)
     except Exception as exc:
         logger.warning("Groq client init failed: %s", exc)
+        # Fallback to Gemini if API key is available
+        if os.getenv("GEMINI_API_KEY"):
+            try:
+                fallback_content = _call_gemini(query, articles, timeout, category)
+                parsed_fallback = ExplanationResponse.model_validate(json.loads(fallback_content))
+                valid_ids = {art["article_id"] for art in articles}
+                result = dict(fallback_map)
+                for item in parsed_fallback.explanations:
+                    if item.article_id in valid_ids and item.explanation.strip():
+                        result[item.article_id] = item.explanation.strip()
+                return result
+            except Exception as exc:
+                logger.warning("Gemini fallback also failed: %s", exc)
         return fallback_map
 
     last_error: Exception | None = None
@@ -144,7 +187,15 @@ def generate_explanations(
                 return fallback_map
             except Exception as exc:
                 last_error = exc
-                msg = str(exc)
+                msg = str(getattr(exc, "message", "") or exc)
+                # Never assume the exception has a 'body' attribute
+                body = getattr(exc, "body", None)
+                body_str = ""
+                if isinstance(body, dict):
+                    body_str = str(body)
+                elif body is not None:
+                    body_str = str(body)
+                msg = msg + (" " + body_str if body_str else "")
                 transient = "timed out" in msg or "Connection error" in msg or "429" in msg
                 if "model_not_found" in msg or "decommission" in msg.lower():
                     logger.warning("Groq model %s unavailable, trying next: %s", candidate, exc)
@@ -158,4 +209,17 @@ def generate_explanations(
 
     if last_error:
         logger.warning("All Groq models failed. Last error: %s", last_error)
+        # Attempt Gemini fallback if API key is set
+        if os.getenv("GEMINI_API_KEY"):
+            try:
+                fallback_content = _call_gemini(query, articles, timeout, category)
+                parsed_fallback = ExplanationResponse.model_validate(json.loads(fallback_content))
+                valid_ids = {art["article_id"] for art in articles}
+                result = dict(fallback_map)
+                for item in parsed_fallback.explanations:
+                    if item.article_id in valid_ids and item.explanation.strip():
+                        result[item.article_id] = item.explanation.strip()
+                return result
+            except Exception as exc:
+                logger.warning("Gemini fallback also failed: %s", exc)
     return fallback_map
