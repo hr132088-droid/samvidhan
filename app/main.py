@@ -159,16 +159,23 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     steps = _map_steps(events)
 
     # Agentic pass: run the agent orchestrator (tool calls + retry loop).
-    agent_result = run_agent(
-        query=effective_query,
-        session_id=req.session_id,
-        db_path=DEFAULT_DB_PATH,
-        emit_fn=events.append,
-    )
-    agent_steps = agent_result.get("agent_steps", [])
-    if agent_steps:
-        result["agent_steps"] = agent_steps
-        result["retry_count"] = agent_result.get("retry_count", 0)
+    # Wrapped in try/except so an agent failure never breaks the /chat response.
+    try:
+        agent_result = run_agent(
+            query=effective_query,
+            session_id=req.session_id,
+            db_path=DEFAULT_DB_PATH,
+            emit_fn=events.append,
+        )
+        agent_steps = agent_result.get("agent_steps", [])
+        if agent_steps:
+            result["agent_steps"] = agent_steps
+            result["retry_count"] = agent_result.get("retry_count", 0)
+    except Exception as exc:  # noqa: BLE001 — degrade gracefully, still return answer
+        agent_steps = []
+        result["agent_steps"] = []
+        events.append({"step": "agent", "status": "error", "detail": str(exc)})
+        steps = _map_steps(events)  # re-map so the error step appears in the trace
 
     if status == "refused":
         return {

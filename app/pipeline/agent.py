@@ -13,7 +13,6 @@ from app.db.sqlite_client import get_article_by_id
 from app.pipeline.expand import (
     CAT_DIRECT,
     CAT_APPLIED,
-    CAT_DIRECT,
     CAT_OUT,
     expand_query,
 )
@@ -27,6 +26,14 @@ from app.pipeline.verify import verify_candidates
 MAX_RETRIES = 2
 MIN_VERIFY_SCORE = 0.01  # Threshold to consider verification "strong enough"
 RRF_FLOOR = 0.005  # From verify.py VERIFY_RRF_FLOOR
+
+# classify_query() returns "direct"|"topic"|"situation"|"vague" — map to expand.py's CAT_* constants
+CLASSIFY_TO_EXPAND = {
+    "direct": CAT_DIRECT,
+    "topic": CAT_DIRECT,
+    "situation": CAT_APPLIED,
+    "vague": CAT_DIRECT,
+}
 
 # ─── Tool Definitions ───────────────────────────────────────────────────────
 
@@ -154,7 +161,8 @@ def _should_retry(state: AgentState) -> bool:
         return True
 
     # Check if no Part III articles found for direct/applied queries
-    if state.category in (CAT_DIRECT, CAT_APPLIED):
+    expanded_category = CLASSIFY_TO_EXPAND.get(state.category, CAT_DIRECT)
+    if expanded_category in (CAT_DIRECT, CAT_APPLIED):
         has_part_iii = any(v.get("part_num") == "III" for v in state.verified)
         if not has_part_iii:
             return True
@@ -172,7 +180,7 @@ def _build_retry_query(state: AgentState) -> str:
         return f"{original} constitutional rights fundamental"
 
     # We have some results but they're weak - try to be more specific
-    if state.classification and state.classification.get("intent") == "situation":
+    if state.classification == "situation":
         # For situation queries, add more legal keywords
         return f"{original} Article {verified_ids[0]} fundamental rights"
 
@@ -213,16 +221,16 @@ def run_agent(
         # ─── Step 1: Understand (Classify) ──────────────────────────────
         emit("understand", "running", "Classifying query intent...")
         state.classification = classify_query(query)
-        state.category = state.classification.get("category", CAT_DIRECT)
+        state.category = state.classification  # classify_query returns a string: "direct", "topic", "situation", or "vague"
         emit(
             "understand",
             "done",
-            f"Category: {state.category}, Intent: {state.classification.get('intent')}",
+            f"Category: {state.category}, Intent: {state.classification}",
         )
 
         # ─── Step 2: Expand ─────────────────────────────────────────────
         emit("expand", "running", "Expanding query with synonyms & legal terms...")
-        state.expanded = expand_query(query, use_groq=state.classification.get("use_groq"))
+        state.expanded = expand_query(query, use_groq=state.classification == "direct")
         emit("expand", "done", f"Expanded with {len(state.expanded.get('keywords', []))} keywords")
 
         # ─── Step 3: Retrieve + Verify (with retry loop) ────────────────
@@ -290,7 +298,7 @@ def run_agent(
                 )
                 state.query = retry_query
                 # Re-expand with new query
-                state.expanded = expand_query(state.query, use_groq=state.classification.get("use_groq"))
+                state.expanded = expand_query(state.query, use_groq=state.classification == "direct")
                 continue
 
             break

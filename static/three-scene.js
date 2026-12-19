@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════
-   Samvidhan Saathi — 3D Scroll-Transition Frontend
-   Design language: constitutional chamber · depth · Indian palette
-   ═══════════════════════════════════════════════ */
 (() => {
   'use strict';
 
@@ -12,26 +8,10 @@
 
   /* ── Section Definitions ────────────────────────────────────────────── */
   const SECTIONS = [
-    {
-      id: 'hero',
-      title: 'Hero',
-      // Hero text + form is already in index.html
-    },
-    {
-      id: 'how-agent',
-      title: 'How the Agent Works',
-      // Pipeline trace section
-    },
-    {
-      id: 'live-chat',
-      title: 'Live Chat & Trace',
-      // Chat results area
-    },
-    {
-      id: 'explore',
-      title: 'Explore Articles',
-      // Explore articles grid
-    }
+    { id: 'hero', title: 'Hero' },
+    { id: 'how-agent', title: 'How the Agent Works' },
+    { id: 'live-chat', title: 'Live Chat & Trace' },
+    { id: 'explore', title: 'Explore Articles' }
   ];
 
   /* ── Three.js Core Objects ──────────────────────────────────────────── */
@@ -82,7 +62,7 @@
     // Add a glowing "constitutional pillar" at center
     const pillarGeometry = new THREE.CylinderGeometry(0.3, 0.5, 2, 32);
     const pillarMaterial = new THREE.MeshStandardMaterial({
-      color: 0xgold,
+      color: 0xffd700,
       roughness: 0.2,
       metalness: 0.8
     });
@@ -134,48 +114,20 @@
       scene.add(node);
     }
 
-    // Add subtle floor
-    const floorGeometry = new THREE.PlaneGeometry(20, 20);
-    const floorMaterial = new THREE.MeshStandardMaterial({
-      color: 0x202020,
-      roughness: 0.8,
-      metalness: 0.0
-    });
-    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, -0.01, 0);
-    scene.add(floor);
-
+    // Return the created objects so init() can use them
     return { renderer, camera, scene };
   };
 
   /* ── GSAP ScrollTrigger Section Transitions ──────────────────────────── */
   const initScrollTrigger = () => {
-    // Markers for each section
-    SECTIONS.forEach((section, idx) => {
-      const marker = document.createElement('div');
-      marker.className = 'scroll-marker';
-      marker.dataset.section = section.id;
-      marker.style.position = 'absolute';
-      marker.style.top = 0;
-      marker.style.left = 0;
-      marker.style.width = '100%';
-      marker.style.height = '100%';
-      marker.style.pointerEvents = 'none';
-      marker.style.zIndex = 100;
-      marker.innerHTML = `<div class="marker-inner" style="position: relative; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text); font-size: .8rem;">${section.title}</div>`;
-      document.body.appendChild(marker);
-    });
-
-    // Initialize ScrollTrigger after markers are in DOM
     gsap.registerPlugin(ScrollTrigger);
 
-    // Create ScrollTrigger for each section
-    ScrollTrigger.destroy(); // clear any existing
+    // Kill any existing ScrollTriggers before creating new ones
+    ScrollTrigger.getAll().forEach((t) => t.kill());
 
     SECTIONS.forEach((section, idx) => {
-      const startY = idx * innerHeight;
-      const endY = (idx + 1) * innerHeight - 1;
+      const startY = idx * window.innerHeight;
+      const endY = (idx + 1) * window.innerHeight - 1;
 
       ScrollTrigger.create({
         start: `top+=${startY} top`,
@@ -185,15 +137,11 @@
         onLeave: () => onSectionLeave(section.id),
         onLeaveBack: () => onSectionLeave(section.id),
         onUpdate: (self) => {
-          // Progress-based camera/lighting adjustments
           const progress = self.progress;
           updateCameraForSection(section.id, progress);
         }
       });
     });
-
-    // Initial section
-    onSectionEnter('hero');
   };
 
   /* ── Section Enter Handler ─────────────────────────────────────────── */
@@ -209,6 +157,12 @@
     window.dispatchEvent(event);
   };
 
+  /* ── Section Leave Handler ─────────────────────────────────────────── */
+  const onSectionLeave = (sectionId) => {
+    // optional: reset camera when leaving
+    updateCameraForSection('default', 0);
+  };
+
   /* ── Update Camera + Lighting for Section ──────────────────────────── */
   const updateCameraForSection = (sectionId, progress = 0) => {
     const targetZ = {
@@ -218,7 +172,11 @@
       explore: 1.2
     }[sectionId] || 2;
 
-  }
+    // Smoothly lerp camera toward the section's target depth
+    if (camera) {
+      camera.position.z += (targetZ - camera.position.z) * 0.05;
+    }
+  };
 
   /* ── Animation Loop ──────────────────────────────────────────────────── */
   const animate = () => {
@@ -256,9 +214,28 @@
     }
   };
 
+  /* ── Cleanup ──────────────────────────────────────────────────── */
+  const destroy = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    ScrollTrigger.getAll().forEach((t) => t.kill());
+    if (renderer) {
+      renderer.dispose();
+      if (renderer.domElement && renderer.domElement.parentNode) {
+        renderer.domElement.parentNode.removeChild(renderer.domElement);
+      }
+    }
+    window.removeEventListener('resize', handleResize);
+  };
+
   /* ── Startup ─────────────────────────────────────────────────────────── */
   const init = () => {
-    const { renderer, camera, scene } = initThree();
+    const three = initThree();
+    renderer = three.renderer;
+    camera = three.camera;
+    scene = three.scene;
     handleResize();
 
     // Initialize ScrollTrigger after Three.js is ready
@@ -269,6 +246,7 @@
 
     // Event listeners
     window.addEventListener('resize', handleResize);
+    window.addEventListener('beforeunload', destroy);
   };
 
   // Start when DOM is ready

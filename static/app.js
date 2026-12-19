@@ -198,58 +198,46 @@
      AGENT REASONING TRACE PANEL
      ═══════════════════════════════════════════════ */
   const renderAgentTrace = (agentSteps) => {
-    if (!$('#agent-trace')) {
-      // Create the trace panel
-      const tracePanel = document.createElement('div');
-      tracePanel.id = 'agent-trace';
-      tracePanel.className = 'pipeline-section';
-      tracePanel.hidden = true;
-      tracePanel.innerHTML = `
-        <div class="section-eyebrow">Agent Reasoning Trace</div>
-        <button class="ghost-btn toggle-trace-btn" style="margin-bottom: .75rem; padding: .25rem .5rem; font-size: .75rem;">
-          🧠 Hide Trace
-        </button>
-        <ol class="agent-steps" start="1" style="margin: 0; padding-left: 1.25rem;">
-          <!-- Steps will be injected here -->
-        </ol>
-      `;
-      resultMount?.parentNode?.insertBefore(tracePanel, resultMount);
+    if (!resultMount) return;
 
-      // Add toggle functionality
-      const toggleBtn = tracePanel.querySelector('.toggle-trace-btn');
-      const stepsList = tracePanel.querySelector('.agent-steps');
+    // Remove any existing trace so we always re-render fresh for new steps
+    const existing = $('#agent-trace');
+    if (existing) existing.remove();
 
-      let isOpen = false;
-      const toggleTrace = () => {
-        isOpen = !isOpen;
-        tracePanel.hidden = !isOpen;
-        toggleBtn.textContent = isOpen ? '🧠 Hide Trace' : '🧠 Show Trace';
-        if (isOpen) {
-          stepsList.style.display = 'block';
-        } else {
-          stepsList.style.display = 'none';
-        }
-      };
+    const tracePanel = document.createElement('div');
+    tracePanel.id = 'agent-trace';
+    tracePanel.className = 'pipeline-section';
+    // Keep the panel visible whenever agent steps exist; toggle only hides the step list
+    tracePanel.hidden = false;
+    tracePanel.innerHTML = `
+      <div class="section-eyebrow">Agent Reasoning Trace</div>
+      <button class="ghost-btn toggle-trace-btn" style="margin-bottom: .75rem; padding: .25rem .5rem; font-size: .75rem;">
+        🧠 Hide Trace
+      </button>
+      <ol class="agent-steps" start="1" style="margin: 0; padding-left: 1.25rem;"></ol>
+    `;
+    resultMount.parentNode.insertBefore(tracePanel, resultMount);
 
-      toggleBtn.addEventListener('click', toggleTrace);
+    const toggleBtn = tracePanel.querySelector('.toggle-trace-btn');
+    const stepsList = tracePanel.querySelector('.agent-steps');
 
-      // Close on esc
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && isOpen) {
-          toggleTrace();
-        }
-      });
+    let isOpen = true;
+    const toggleTrace = () => {
+      isOpen = !isOpen;
+      stepsList.style.display = isOpen ? 'block' : 'none';
+      toggleBtn.textContent = isOpen ? '🧠 Hide Trace' : '🧠 Show Trace';
+    };
 
-      // Re-render steps when panel opens
-      const observer = new MutationObserver(() => {
-        if (!isOpen) return;
-        renderAgentSteps(stepsList, agentSteps);
-      });
-      observer.observe(tracePanel, { attributes: true, childList: true });
+    toggleBtn.addEventListener('click', toggleTrace);
 
-      // Initial render
-      renderAgentSteps(stepsList, agentSteps);
-    }
+    // Close on esc
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        toggleTrace();
+      }
+    });
+
+    renderAgentSteps(stepsList, agentSteps);
   };
 
   const renderAgentSteps = (stepsList, agentSteps) => {
@@ -621,9 +609,8 @@
     notice.append(
       el('p', 'notice-title', 'Something went wrong'),
       el('p', 'notice-body', msg || 'Server or network error. Please try again.'),
-      Object.assign(el('div', 'notice-actions'), { innerHTML: '' })
+      retryBtn
     );
-    notice.querySelector('.notice-actions').append(retryBtn);
     resultMount.innerHTML = '';
     resultMount.append(notice);
     resultMount.append(el('p', 'disclaimer', DEFAULT_DISCLAIMER));
@@ -771,5 +758,62 @@
      INIT — render saved bookmarks on load
      ═══════════════════════════════════════════════ */
   renderBookmarksStrip();
+  renderExploreArticles();
+
+  /* ═══════════════════════════════════════════════
+     EXPLORE ARTICLES — hardcoded key Articles
+     ════════════════════════════════════════════════ */
+  function renderExploreArticles() {
+    const container = $('#explore-articles');
+    if (!container) return;
+
+    const exploreData = [
+      {
+        article_no: '14',
+        title: 'Equality before law',
+        quote: 'The State shall not deny to any person equality before the law or the equal protection of the laws within the territory of India.',
+        explanation: 'Article 14 guarantees equality before law and equal protection of laws to all persons. It prohibits arbitrary discrimination and ensures that similarly situated persons are treated alike.',
+        part: 'Part III — Fundamental Rights',
+        source: 'Constitution of India'
+      },
+      {
+        article_no: '19',
+        title: 'Protection of certain rights regarding freedom of speech, etc.',
+        quote: 'All citizens shall have the right to freedom of speech and expression; to assemble peaceably and without arms; to form associations or unions; to move freely throughout the territory of India; to reside and settle in any part of the territory of India; and to practise any profession, or to carry on any occupation, trade or business.',
+        explanation: 'Article 19 guarantees six fundamental freedoms to citizens: speech and expression, assembly, association, movement, residence, and profession. These freedoms are subject to reasonable restrictions.',
+        part: 'Part III — Fundamental Rights',
+        source: 'Constitution of India'
+      },
+      {
+        article_no: '21',
+        title: 'Protection of life and personal liberty',
+        quote: 'No person shall be deprived of his life or personal liberty except according to procedure established by law.',
+        explanation: 'Article 21 is the heart of fundamental rights. It protects life and personal liberty from arbitrary state action. The Supreme Court has expanded this to include right to privacy, dignity, health, education, shelter, and a clean environment.',
+        part: 'Part III — Fundamental Rights',
+        source: 'Constitution of India'
+      },
+      {
+        article_no: '32',
+        title: 'Remedies for enforcement of rights conferred by this Part',
+        quote: 'The right to move the Supreme Court by appropriate proceedings for the enforcement of the rights conferred by this Part is guaranteed. The Supreme Court shall have power to issue directions or orders or writs, including writs in the nature of habeas corpus, mandamus, prohibition, quo warranto and certiorari, whichever may be appropriate, for the enforcement of any of the rights conferred by this Part.',
+        explanation: 'Article 32 is the "heart and soul" of the Constitution (Dr. Ambedkar). It provides the right to constitutional remedies — citizens can directly approach the Supreme Court to enforce their fundamental rights through writs.',
+        part: 'Part III — Fundamental Rights',
+        source: 'Constitution of India'
+      },
+      {
+        article_no: '51A',
+        title: 'Fundamental Duties',
+        quote: 'It shall be the duty of every citizen of India — (a) to abide by the Constitution and respect its ideals and institutions, the National Flag and the National Anthem; (b) to cherish and follow the noble ideals which inspired our national struggle for freedom; (c) to uphold and protect the sovereignty, unity and integrity of India; ...',
+        explanation: 'Article 51A lists 11 fundamental duties of citizens, added by the 42nd Amendment (1976) and 86th Amendment (2002). These are moral obligations — not legally enforceable but guide civic responsibility.',
+        part: 'Part IVA — Fundamental Duties',
+        source: 'Constitution of India'
+      }
+    ];
+
+    exploreData.forEach((art, i) => {
+      const folio = renderCard(art, i);
+      container.append(folio);
+    });
+  }
 
 })();
