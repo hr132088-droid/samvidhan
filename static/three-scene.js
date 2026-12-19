@@ -31,67 +31,71 @@
   };
 
   function initThreeScene() {
-    const container = document.getElementById('three-container');
-    if (!container) return;
+    try {
+      const container = document.getElementById('three-container');
+      if (!container) return;
 
-    // Get theme from document
-    const html = document.documentElement;
-    const isDark = html.getAttribute('data-theme') === 'dark';
-    const mood = html.getAttribute('data-mood') || 'manuscript';
+      // Get theme from document
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      const mood = html.getAttribute('data-mood') || 'manuscript';
 
-    // Create renderer
-    sceneGraph.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    sceneGraph.renderer.setSize(container.clientWidth, container.clientHeight);
-    sceneGraph.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    sceneGraph.renderer.shadowMap.enabled = true;
-    sceneGraph.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    sceneGraph.renderer.toneMappingExposure = isDark ? 1.2 : 1.0;
-    container.appendChild(sceneGraph.renderer.domElement);
+      // Create renderer
+      sceneGraph.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      sceneGraph.renderer.setSize(container.clientWidth, container.clientHeight);
+      sceneGraph.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      sceneGraph.renderer.shadowMap.enabled = true;
+      sceneGraph.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      sceneGraph.renderer.toneMappingExposure = isDark ? 1.2 : 1.0;
+      container.appendChild(sceneGraph.renderer.domElement);
 
-    // Create scene
-    sceneGraph.scene = new THREE.Scene();
-    sceneGraph.scene.background = isDark ? new THREE.Color(0x1a1a2e) : new THREE.Color(0xf5f0e2);
+      // Create scene
+      sceneGraph.scene = new THREE.Scene();
+      sceneGraph.scene.background = isDark ? new THREE.Color(0x1a1a2e) : new THREE.Color(0xf5f0e2);
 
-    // Create camera
-    sceneGraph.camera = new THREE.PerspectiveCamera(
-      45,
-      container.clientWidth / container.clientHeight,
-      0.1,
-      100
-    );
-    sceneGraph.camera.position.set(0, 2, 8);
-    sceneGraph.camera.lookAt(0, 0.5, 0);
+      // Create camera
+      sceneGraph.camera = new THREE.PerspectiveCamera(
+        45,
+        container.clientWidth / container.clientHeight,
+        0.1,
+        100
+      );
+      sceneGraph.camera.position.set(0, 2, 8);
+      sceneGraph.camera.lookAt(0, 0.5, 0);
 
-    // Add ground plane
-    const groundGeo = new THREE.PlaneGeometry(20, 20);
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: isDark ? 0x3d3d3d : 0xd0c0b0,
-      opacity: 0.3,
-      transparent: true,
-      depthWrite: false,
-    });
-    sceneGraph.ground = new THREE.Mesh(groundGeo, groundMat);
-    sceneGraph.ground.rotation.x = -Math.PI / 2;
-    sceneGraph.scene.add(sceneGraph.ground);
+      // Add ground plane
+      const groundGeo = new THREE.PlaneGeometry(20, 20);
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: isDark ? 0x3d3d3d : 0xd0c0b0,
+        opacity: 0.3,
+        transparent: true,
+        depthWrite: false,
+      });
+      sceneGraph.ground = new THREE.Mesh(groundGeo, groundMat);
+      sceneGraph.ground.rotation.x = -Math.PI / 2;
+      sceneGraph.scene.add(sceneGraph.ground);
 
-    // Ambient lighting
-    const ambientColor = isDark ? 0x4a4a6a : 0x8b7d6b;
-    sceneGraph.ambient = new THREE.AmbientLight(ambientColor, isDark ? 0.6 : 0.5);
-    sceneGraph.scene.add(sceneGraph.ambient);
+      // Ambient lighting
+      const ambientColor = isDark ? 0x4a4a6a : 0x8b7d6b;
+      sceneGraph.ambient = new THREE.AmbientLight(ambientColor, isDark ? 0.6 : 0.5);
+      sceneGraph.scene.add(sceneGraph.ambient);
 
-    // Directional lighting (sun/moon)
-    const dirColor = isDark ? 0xffe0a0 : 0xf0e2c8;
-    sceneGraph.directional = new THREE.DirectionalLight(dirColor, isDark ? 0.8 : 0.7);
-    sceneGraph.directional.position.set(3, 6, 5);
-    sceneGraph.directional.castShadow = true;
-    sceneGraph.scene.add(sceneGraph.directional);
+      // Directional lighting (sun/moon)
+      const dirColor = isDark ? 0xffe0a0 : 0xf0e2c8;
+      sceneGraph.directional = new THREE.DirectionalLight(dirColor, isDark ? 0.8 : 0.7);
+      sceneGraph.directional.position.set(3, 6, 5);
+      sceneGraph.directional.castShadow = true;
+      sceneGraph.scene.add(sceneGraph.directional);
 
-    // Create the Constitution book
-    createBook(isDark, mood);
+      // Create the Constitution book
+      createBook(isDark, mood);
 
-    // Handle resize
-    window.addEventListener('resize', onWindowResize);
-    sceneGraph.initialized = true;
+      // Handle resize
+      window.addEventListener('resize', onWindowResize);
+      sceneGraph.initialized = true;
+    } catch (err) {
+      console.warn('Three.js scene init error:', err);
+    }
   }
 
   /* ═══════════════════════════════════════════════

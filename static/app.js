@@ -233,7 +233,7 @@
           const matchingVoice = voices.find(v => v.lang && v.lang.startsWith(this.lang));
           // Update mic button aria labels
           if (micBtn) {
-            micBtn.setAttribute('aria-label', this.t(`mic${this.lang === 'en' ? '' : this.lang}`);
+            micBtn.setAttribute('aria-label', this.t(`mic${this.lang === 'en' ? '' : this.lang}`));
           }
         }
       }
@@ -249,7 +249,7 @@
       selector.setAttribute('aria-expanded', 'false');
       selector.innerHTML = `
         <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M9.293 5.293a1 1 0 111.414-1.414L10 6.707l2.293-2.293a1 1 0 011.414 1.414L11.414 8l-2.293 2.293a1 1 0 01-1.414 1.414L10 7.414l-2.293 2.293a1 1 0 01-1.414-1.414L8.707 6l-1.293.707z"/></svg>
-        <span class="current-lang" id="current-lang-display">${this.t(`langLabel${this.lang !== 'en' ? '/' + this.lang : '')}`}</span>
+        <span class="current-lang" id="current-lang-display">${this.t(this.lang !== 'en' ? 'langLabel/' + this.lang : 'langLabel')}</span>
       `;
 
       // Language options
