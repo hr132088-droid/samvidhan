@@ -145,9 +145,8 @@ body {
 
 /* ── Header ───────────────────────────────────────────────────────────────*/
 .site-header {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
+  position: relative;
+  z-index: 10;
   display: flex;
   justify-content: space-between;
   align-items: center;
