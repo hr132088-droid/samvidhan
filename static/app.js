@@ -55,6 +55,9 @@
       feat_32_title: "Constitutional Remedies",
       feat_32_desc: "Empowers citizens to approach the Supreme Court directly for rights enforcement.",
       explanation_label: "Plain-Language Explanation",
+      deep_dive: "Deep Dive: Full Constitutional Text",
+      badge_adaptive: "Adaptive Conversational Depth · Layman Mode",
+      badge_pathfinding: "Jurisdictional Pathfinding",
       copy_quote: "Copy Quote",
       copied: "Copied!",
       listen: "Listen",
@@ -98,6 +101,9 @@
       feat_32_title: "संवैधानिक उपचारों का अधिकार",
       feat_32_desc: "अधिकारों की रक्षा हेतु सीधे सर्वोच्च न्यायालय जाने का अधिकार।",
       explanation_label: "सरल भाषा में व्याख्या",
+      deep_dive: "गहराई से पढ़ें: मूल संवैधानिक पाठ",
+      badge_adaptive: "अनुकूलित सरल भाषा · जन-सामान्य मोड",
+      badge_pathfinding: "क्षेत्राधिकार मार्गनिर्धारण",
       copy_quote: "उद्धरण कॉपी करें",
       copied: "कॉपी हो गया!",
       listen: "सुनें",
@@ -141,6 +147,9 @@
       feat_32_title: "ಸಾಂವಿಧಾನಿಕ ಪರಿಹಾರಗಳ ಹಕ್ಕು",
       feat_32_desc: "ಹಕ್ಕುಗಳ ರಕ್ಷಣೆಗಾಗಿ ನೇರವಾಗಿ ಸುಪ್ರೀಂ ಕೋರ್ಟ್‌ಗೆ ಹೋಗುವ ಅಧಿಕಾರ.",
       explanation_label: "ಸರಳ ಭಾಷೆಯ ವಿವರಣೆ",
+      deep_dive: "ಆಳವಾದ ಅಧ್ಯಯನ: ಮೂಲ ಸಂವಿಧಾನ ಪಠ್ಯ",
+      badge_adaptive: "ಸರಳ ಭಾಷಾ ಮಟ್ಟ · ಸಾಮಾನ್ಯ ಮೋಡ್",
+      badge_pathfinding: "ನ್ಯಾಯವ್ಯಾಪ್ತಿ ಮಾರ್ಗದರ್ಶನ",
       copy_quote: "ಉಲ್ಲೇಖ ಕಾಪಿ ಮಾಡಿ",
       copied: "ಕಾಪಿ ಆಗಿದೆ!",
       listen: "ಕೇಳಿ",
@@ -184,6 +193,9 @@
       feat_32_title: "அரசியலமைப்புத் தீர்வுகள்",
       feat_32_desc: "உரிமைகளைப் பாதுகாக்க நேரடியாக உச்ச நீதிமன்றத்தை அணுகும் அதிகாரம்.",
       explanation_label: "எளிய மொழி விளக்கம்",
+      deep_dive: "விரிவான பார்வை: மூல அரசியலமைப்பு உரை",
+      badge_adaptive: "எளிய மொழி நிலை · பொதுமக்கள் முறை",
+      badge_pathfinding: "அதிகார வரம்பு வழிகாட்டல்",
       copy_quote: "மேற்கோளை நகலெடு",
       copied: "நகலெடுக்கப்பட்டது!",
       listen: "கேளுங்கள்",
@@ -227,6 +239,9 @@
       feat_32_title: "రాజ్యాంగ పరిహారాల హక్కు",
       feat_32_desc: "హక్కుల రక్షణ కోసం నేరుగా సుప్రీంకోర్టును ఆశ్రయించే హక్కు.",
       explanation_label: "సరళమైన వివరణ",
+      deep_dive: "లోతుగా చదవండి: మూల రాజ్యాంగ పాఠ్యం",
+      badge_adaptive: "సులభ భాషా స్థాయి · సామాన్య మోడ్",
+      badge_pathfinding: "అధికార పరిధి మార్గదర్శనం",
       copy_quote: "కోట్ కాపీ చేయండి",
       copied: "కాపీ అయింది!",
       listen: "వినండి",
@@ -624,6 +639,24 @@
     }
 
     const articles = Array.isArray(data.articles) ? data.articles : [];
+    if (articles.length > 0) {
+      const badges = document.createElement("div");
+      badges.className = "agentic-badges";
+
+      const adaptive = document.createElement("span");
+      adaptive.className = "agentic-badge";
+      adaptive.innerHTML = `<span class="agentic-badge-dot" aria-hidden="true"></span>`;
+      adaptive.append(document.createTextNode(t("badge_adaptive")));
+
+      const pathfind = document.createElement("span");
+      pathfind.className = "agentic-badge";
+      pathfind.innerHTML = `<span class="agentic-badge-dot" aria-hidden="true"></span>`;
+      pathfind.append(document.createTextNode(t("badge_pathfinding")));
+
+      badges.append(adaptive, pathfind);
+      folioList.appendChild(badges);
+    }
+
     articles.forEach((art, idx) => {
       const card = document.createElement("article");
       card.className = "folio-card";
@@ -673,12 +706,9 @@
       actions.append(copyBtn, listenBtn);
       head.append(meta, actions);
 
-      const quote = document.createElement("blockquote");
-      quote.className = "folio-quote";
-      quote.textContent = art.quote || "";
+      card.append(head);
 
-      card.append(head, quote);
-
+      // Show warm, simple native-script summary FIRST
       if (art.explanation) {
         const expLabel = document.createElement("div");
         expLabel.className = "folio-explanation-label";
@@ -688,6 +718,30 @@
         expText.textContent = art.explanation;
         card.append(expLabel, expText);
       }
+
+      // Tuck dense legal text inside a collapsible "Deep Dive" tab
+      const deepDiveBtn = document.createElement("button");
+      deepDiveBtn.type = "button";
+      deepDiveBtn.className = "deep-dive-toggle";
+      deepDiveBtn.setAttribute("aria-expanded", art.explanation ? "false" : "true");
+      deepDiveBtn.innerHTML = `<span>${t("deep_dive")}</span><span class="chevron" aria-hidden="true">▾</span>`;
+
+      const deepDivePanel = document.createElement("div");
+      deepDivePanel.className = "deep-dive-panel";
+      deepDivePanel.hidden = Boolean(art.explanation);
+
+      const quote = document.createElement("blockquote");
+      quote.className = "folio-quote";
+      quote.textContent = art.quote || "";
+      deepDivePanel.appendChild(quote);
+
+      deepDiveBtn.addEventListener("click", () => {
+        const willOpen = deepDivePanel.hidden;
+        deepDivePanel.hidden = !willOpen;
+        deepDiveBtn.setAttribute("aria-expanded", String(willOpen));
+      });
+
+      card.append(deepDiveBtn, deepDivePanel);
 
       folioList.appendChild(card);
     });

@@ -1198,6 +1198,77 @@ button, input, textarea, select {
   white-space: pre-wrap;
 }
 
+/* ── Agentic Badges & Collapsible Deep Dive Tab ─────────────────────────── */
+.agentic-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.agentic-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  color: var(--accent-bright);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.agentic-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-done);
+  flex-shrink: 0;
+}
+
+.deep-dive-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.deep-dive-toggle:hover,
+.deep-dive-toggle:focus-visible {
+  border-color: var(--border-strong);
+  color: var(--accent-bright);
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.deep-dive-toggle .chevron {
+  display: inline-block;
+  transition: transform 0.22s ease;
+}
+
+.deep-dive-toggle[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+.deep-dive-panel {
+  margin-top: 12px;
+}
+
+.deep-dive-panel[hidden] {
+  display: none;
+}
+
 .disclaimer-note {
   margin-top: 18px;
   padding: 12px 16px;

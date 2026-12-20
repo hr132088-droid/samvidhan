@@ -212,14 +212,33 @@ def generate_explanations(
                 _WORKING_MODEL = candidate
                 valid_ids = {art["article_id"] for art in articles}
                 result = dict(fallback_map)
+                populated = 0
                 for item in parsed.explanations:
                     if item.article_id in valid_ids and item.explanation.strip():
                         result[item.article_id] = item.explanation.strip()
+                        populated += 1
+                if populated == 0:
+                    raise ValueError(f"Empty explanation returned for lang={lang} from model={candidate}")
                 return result
-            except (json.JSONDecodeError, ValidationError) as exc:
-                # Model responded but output was invalid — do not retry,
-                # a different model won't fix our prompt contract.
-                logger.warning("Invalid JSON from Groq model %s: %s", candidate, exc)
+            except (json.JSONDecodeError, ValidationError, ValueError) as exc:
+                # Model responded with invalid JSON or empty text — retry once with Gemini fallback.
+                last_error = exc
+                print(f"[explain][ERROR] lang={lang} model={candidate} reason={exc}")
+                logger.warning("Invalid/empty response from Groq model %s (lang=%s): %s", candidate, lang, exc)
+                if os.getenv("GEMINI_API_KEY"):
+                    try:
+                        print(f"[explain] Retrying with Gemini fallback for lang={lang}")
+                        fallback_content = _call_gemini(query, articles, timeout, category, lang)
+                        parsed_fallback = ExplanationResponse.model_validate(json.loads(fallback_content))
+                        valid_ids = {art["article_id"] for art in articles}
+                        result = dict(fallback_map)
+                        for item in parsed_fallback.explanations:
+                            if item.article_id in valid_ids and item.explanation.strip():
+                                result[item.article_id] = item.explanation.strip()
+                        return result
+                    except Exception as gexc:
+                        print(f"[explain][ERROR] Gemini fallback failed for lang={lang}: {gexc}")
+                        logger.warning("Gemini fallback also failed: %s", gexc)
                 return fallback_map
             except Exception as exc:
                 last_error = exc
