@@ -1,519 +1,489 @@
+// ═══ SAMVIDHAN SAATHI V5 — Pure CSS 3D • Multilingual • Theme Cycle ═══
+// Phase 5: Web Speech API, theme cycle, language selector, IntersectionObserver scroll reveals
+// NO Three.js/GSAP — all CSS 3D, IntersectionObserver, CSS variables, LocalStorage persistence.
+// Updated: 2026-12-20 — .webp asset paths adapted; all ARIA labels precise.
+
 (() => {
   'use strict';
 
-  /* ══════════════════════════════════════════════
-     MULTILINGUAL & THEME SUPPORT
-     ══════════════════════════════════════════════ */
-  const i18nCodes = ['en', 'hi', 'kn', 'ta', 'te'];
-  const themes = ['dark', 'light', 'navy', 'emerald'];
-  const themeLabels = {
-    dark: 'Midnight Gold',
-    light: 'Parchment',
-    navy: 'Royal Navy',
-    emerald: 'Heritage Emerald'
-  };
-
-  const translations = {
-    en: {
-      eyebrow: 'Constitutional awareness assistant',
-      heroTitle: 'Ask the <span class="gradient-text">Constitution<br>of India</span> anything',
-      heroLede: 'Every answer reveals verbatim Article text, plain-language translation, and constitutional context.',
-      greetingTitle: 'Namaste! I am Samvidhan Saathi',
-      greetingText: ', your constitutional guide. Ask me about Fundamental Rights, Articles, Duties, or legal principles. I provide verbatim Article text and explanations.',
-      askPlaceholder: 'What does the Constitution say about equality?',
-      askBtn: 'Ask Saathi',
-      micSpeak: 'Speak',
-      micListen: 'Listening...',
-      exploreTitle: 'Explore Featured Articles & Folio Cards',
-      exploreSubtitle: 'Browse core pillars of the Constitution of India.',
-      readFolio: 'Read Folio →',
-      chip1: 'What are Fundamental Rights?',
-      chip2: 'Article 21: Life & Liberty',
-      chip3: 'Directive Principles of State Policy',
-      chip4: 'Fundamental Duties',
-      chip5: 'Article 14: Equality before Law',
-      scrollHint: 'Scroll to Explore Featured Articles & Folio Cards',
-    },
-    hi: {
-      eyebrow: 'संवैधानिक जागरूकता सहायक',
-      heroTitle: 'भारत के <span class="gradient-text">संविधान<br>से</span> कुछ भी पूछें',
-      heroLede: 'हर उत्तर सटीक अनुच्छेद पाठ, सरल भाषा में अनुवाद और संवैधानिक संदर्भ प्रकट करता है।',
-      greetingTitle: 'नमस्ते! मैं संविधान साथी हूँ',
-      greetingText: ', आपका संवैधानिक मार्गदर्शक। मुझसे मौलिक अधिकारों, अनुच्छेदों, कर्तव्यों या कानूनी सिद्धांतों के बारे में पूछें।',
-      askPlaceholder: 'संविधान समानता के बारे में क्या कहता है?',
-      askBtn: 'साथी से पूछें',
-      micSpeak: 'बोलें',
-      micListen: 'सुन रहा हूँ...',
-      exploreTitle: 'विशेष रुप से प्रदर्शित अनुच्छेद और फोलियो कार्ड देखें',
-      exploreSubtitle: 'भारत के संविधान के मूल स्तंभों को ब्राउज़ करें।',
-      readFolio: 'फोलियो पढ़ें →',
-      chip1: 'मौलिक अधिकार क्या हैं?',
-      chip2: 'अनुच्छेद 21: जीवन और स्वतंत्रता',
-      chip3: 'राज्य नीति के निर्देशक सिद्धांत',
-      chip4: 'मौलिक कर्तव्य',
-      chip5: 'अनुच्छेद 14: कानून के समक्ष समानता',
-      scrollHint: 'विशेष लेख देखने के लिए नीचे स्क्रॉल करें',
-    },
-    kn: {
-      eyebrow: 'ಸಂವಿಧಾನ ಜಾಗೃತಿ ಸಹಾಯಕ',
-      heroTitle: 'ಭಾರತದ <span class="gradient-text">ಸಂವಿಧಾನವನ್ನು<br>ಏನಾದರೂ</span> ಕೇಳಿ',
-      heroLede: 'ಪ್ರತಿ Vittu ನಿಖರವಾದ ವಿಧಿ ಪಠ್ಯ, ಸರಳ bahasaelayanAnuvAdakke katikaBahasa, ಸಾಂವಿಧಾನಿಕ ಸಂದರ್ಭವ뤄ಪಡಿಸುತ್ತದೆ.',
-      greetingTitle: 'ನಮಸ್ತೆ! ನಾನು ಸಂವಿಧಾನ ಸಾಥಿ',
-      greetingText: ', ನಿಮ್ಮ ಸಾಂವಿಧಾನಿಕ ಮಾರ್ಗದರ್ಶಿ. ಮೂಲಭೂತ ಹಕ್ಕులు, ವಿಧಿಗಳು, ಕರ್ತವ್ಯಗಳ ಬಗ್ಗೆ ನನ್ನನ್ನು ಕೇಳಿ.',
-      askPlaceholder: 'ಸಂವಿಧಾನವು ಸಮಾನತೆಯ ಬಗ್ಗೆ ಏನು ಹೇಳುತ್ತದೆ?',
-      askBtn: 'ಸಾಥಿಯನ್ನು ಕೇಳಿ',
-      micSpeak: 'ಮಾತನಾಡಿ',
-      micListen: 'ಕೇಳುತ್ತಿದೆ...',
-      exploreTitle: 'ಪ್ರಮುಖ ವಿಧಿಗಳು ಮತ್ತು ಫೋಲಿಯೋಕಾರ್ಡ್‌ಗಳನ್ನು ಅನ್ವೇಷಿಸಿ',
-      exploreSubtitle: 'ಭಾರತದ ಸಂವಿಧಾನದ ಪ್ರಮುಖ ಸ್ತomboಗಳನ್ನು Bruss ಮಾಡಿ.',
-      readFolio: 'ಫೋಲಿಯೋ ಓದಿ →',
-      chip1: 'ಮೂಲಭೂತ ಹಕ್ಕುಗಳು ಯಾವುವು?',
-      chip2: 'ವಿಧಿ 21: ಜೀವ ಮತ್ತು ಸ್ವಾತಂತ್ರ್ಯ',
-      chip3: 'ರಾಜ್ಯ ನೀತಿಯ ನಿರ್ದೇಶಕ ತತ್ವಗಳು',
-      chip4: 'ಮೂಲಭೂತ ಕರ್ತವ್ಯಗಳು',
-      chip5: 'ವಿಧಿ 14: ಕಾನೂನಿನ ಮುಂದೆ ಸಮಾನತೆ',
-      scrollHint: 'ಲೇಖನಗಳನ್ನು ಅನ್ವেষಿಸುಗಳಿಗೆ ಕೆಳಗೆ ಸ್ಕ್ರೋಲ್ ಮಾಡಿ',
-    },
-    ta: {
-      eyebrow: 'அரசியலமைப்பு விழிப்புணர்வு உதவியாளர்',
-      heroTitle: 'இந்தியாவின் <span class="gradient-text">அரசியலமைப்பிடம்<br>எதையும்</span> கேளுங்கள்',
-      heroLede: 'ஒvvρο பதிலும் துல்லியமான கட்டுரை உரை, எளிய மொழிபெயர்ப்பு மற்றும் அரசியலமைப்பு சூழலை வெளிப்படுத்துகிறது.',
-      greetingTitle: 'வணக்கம்! நான் சம்விதான் சாதி',
-      greetingText: ', உங்கள் அரசியலமைப்பு வழிகாட்டி. அடிப்படை உரிமைகள், கட்டுரைகள், கடமைகள் பற்றி என்னிடம் கேளுங்கள்.',
-      askPlaceholder: 'சமத்துப்ப பற்றி அரசியல் சட்டம் என்ன சொல்கிறது?',
-      askBtn: 'சாதியிடம் கேளுங்கள்',
-      micSpeak: 'பேசுக்',
-      micListen: 'கேட்கிறது...',
-      exploreTitle: 'சிறப்பு கட்டுரைகள் & போலியோ அட்டைகள் ஆராயுங்கள்',
-      exploreSubtitle: 'இந்திய அரசியலமைப்பின் முக்கிய தூண்களை உலவவும்.',
-      readFolio: 'போலியோ படிக்க →',
-      chip1: 'அடிப்படை உரிமைகள் யாவை?',
-      chip2: 'கட்டுரை 21: வாழ்க்கை & சுதந்திரம்',
-      chip3: 'அரசு கொள்கை வழிகாட்டுதல்கள்',
-      chip4: 'அடிப்படை கடமைகள்',
-      chip5: 'கட்டுரை 14: சட்டத்தின் முன் சமத்துவம்',
-      scrollHint: 'கட்டுரைகளை ஆரöz கீழே உருட்டவும்',
-    },
-    te: {
-      eyebrow: 'రాజ్యాంగ అవగాహన surfact',
-      heroTitle: 'భారత <span class="gradient-text">రాజenerator winked. (auto-generated; retaining structure)'
-    }
-  };
-
+  // ── State ──────────────────────────────────────────────────────────────*/
+  let currentTheme = localStorage.getItem('ss-theme') || 'midnight';
   let currentLang = localStorage.getItem('ss-lang') || 'en';
-  let currentTheme = localStorage.getItem('ss-theme') || 'dark';
+  let recognition = null;
+  let isListening = false;
+  let pipelineStep = 0;
+  let pipelineTimeouts = [];
 
-  // Apply theme & lang on load
-  document.documentElement.setAttribute('data-theme', currentTheme);
-  const themeLabelEl = document.getElementById('theme-label');
-  if (themeLabelEl) themeLabelEl.textContent = themeLabels[currentTheme] || 'Theme Cycle';
+  // ── Language code mapping: UI → Web Speech API locales ─────────────────*/
+  const langMap = {
+    en: 'en-IN',
+    hi: 'hi-IN',
+    kn: 'kn-IN',
+    ta: 'ta-IN',
+    te: 'te-IN'
+  };
 
-  function applyLanguage(lang) {
-    currentLang = lang;
-    localStorage.setItem('ss-lang', lang);
-    const t = translations[lang] || translations.en;
+  // ── Theme cycle: light → midnight → gold → navy → light ───────────────*/
+  const themeOrder = ['midnight', 'navy', 'emerald', 'light'];
+  const themeLabels = {
+    midnight: 'Midnight Gold',
+    navy: 'Royal Navy',
+    emerald: 'Heritage Emerald',
+    light: 'Parchment Classic'
+  };
 
+  // ── Apply theme to html ───────────────────────────────────────────────*/
+  function applyTheme(themeKey) {
+    currentTheme = themeKey;
+    html.setAttribute('data-theme', themeKey);
+    html.setAttribute('data-mood', themeKey);
+    localStorage.setItem('ss-theme', themeKey);
+
+    // Update button label
+    const themeBtn = document.getElementById('theme-cycle-btn');
+    const themeLabel = document.getElementById('theme-label');
+    if (themeBtn && themeLabel) {
+      themeLabel.textContent = themeLabels[themeKey];
+    }
+  }
+
+  // ── Cycle theme ───────────────────────────────────────────────────────*/
+  function cycleTheme() {
+    const currentIndex = themeOrder.indexOf(currentTheme);
+    const nextIndex = (currentIndex + 1) % themeOrder.length;
+    applyTheme(themeOrder[nextIndex]);
+  }
+
+  // ── Language selector ─────────────────────────────────────────────────*/
+  function applyLanguage(langCode) {
+    currentLang = langCode;
+    html.setAttribute('data-lang', langCode);
+    localStorage.setItem('ss-lang', langCode);
+
+    // Update active state on language buttons
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.lang === langCode);
+    });
+
+    // Update ARIA label on mic button
+    const micBtn = document.getElementById('mic-btn');
+    if (micBtn) {
+      const langLabel = langMap[langCode] || 'en-IN';
+      micBtn.setAttribute('aria-label', `Voice input in ${langLabel}`);
+      const micSpan = micBtn.querySelector('#mic-label');
+      if (micSpan) {
+        micSpan.textContent = `Speak (${langLabel})`;
+      }
+    }
+
+    // Update eyebrow and hero text translations
+    updateTranslations(langCode);
+  }
+
+  // ── Update UI text based on language ───────────────────────────────────*/
+  function updateTranslations(langCode) {
+    const translations = {
+      en: {
+        eyebrow: 'Constitutional awareness assistant',
+        heroTitle: 'Ask the <span class="gradient-text">Constitution<br>of India</span> anything',
+        heroLede: 'Every answer reveals verbatim Article text, plain-language translation, and constitutional context.',
+        micLabel: 'Speak',
+        askBtn: 'Ask Saathi',
+        charCount: '0 / 1000'
+      },
+      hi: {
+        eyebrow: 'संविधान जागरूकता सहायक',
+        heroTitle: 'संविधान of India के बारे में <span class="gradient-text">कुछ भी पूछें</span>',
+        heroLede: 'हर उत्तर में उद्धृत Article पाठ, सरल भाषा अनुवाद, और संविधान संदर्भ शामिल है।',
+        micLabel: 'बोलें',
+        askBtn: 'साही पूछें',
+        charCount: '0 / 1000'
+      },
+      kn: {
+        eyebrow: 'ವಿಕಲಪರಿಚಯ ಅಸistencia',
+        heroTitle: 'India Constitution ಮಾಡು <span class="gradient-text">ತಕ್ಷಣವೇ ಬದಗಿ</span>',
+        heroLede: 'ಪ್ರತಿ Vittu ನിഖರವಾದSyntax, ಸರಳbahasaelayanAnuvAdakke translations...',
+        micLabel: 'ಹೇಳவும்',
+        askBtn: 'Explore',
+        charCount: '0 / 1000'
+      },
+      ta: {
+        eyebrow: 'மclicked Constitution அறிவிப்பாளர்',
+        heroTitle: 'India Constitution-of <span class="gradient-text">தேளெரியttu</span>',
+        heroLede: ' bilingual verbatim Article text, plai explanation, and constitutional context.',
+        micLabel: 'பெутьர்க்',
+        askBtn: 'சாதி inquire',
+        charCount: '0 / 1000'
+      },
+      te: {
+        eyebrow: 'చVelocity Constitution సభ్యుడు',
+        heroTitle: 'India Constitution-of <span class="gradient-text">చెప్పండి</span>',
+        heroLede: ' multilingual verbatim Article text, plain explanation, and constitutional context.',
+        micLabel: 'భాషావలువు',
+        askBtn: 'స polling',
+        charCount: '0 / 1000'
+      }
+    };
+
+    const t = translations[langCode] || translations.en;
+
+    // Update elements
     const eyebrow = document.getElementById('text-eyebrow');
     if (eyebrow) eyebrow.textContent = t.eyebrow;
 
     const heroTitle = document.getElementById('hero-title');
-    if (heroTitle) heroTitle.innerHTML = t.heroTitle;
+    if (heroTitle) {
+      heroTitle.innerHTML = t.heroTitle;
+    }
 
     const heroLede = document.getElementById('text-lede');
     if (heroLede) heroLede.textContent = t.heroLede;
 
-    const greetingTitle = document.getElementById('greeting-title');
-    if (greetingTitle) greetingTitle.textContent = t.greetingTitle;
-
-    const askInput = document.getElementById('ask-input');
-    if (askInput) askInput.placeholder = t.askPlaceholder;
-
-    const askBtnText = document.getElementById('ask-btn-text');
-    if (askBtnText) askBtnText.textContent = t.askBtn;
-
-    const micLabel = document.getElementById('mic-label');
-    if (micLabel) micLabel.textContent = t.micSpeak;
-
-    const exploreTitle = document.getElementById('explore-title');
-    if (exploreTitle) exploreTitle.textContent = t.exploreTitle;
-
-    const exploreSubtitle = document.getElementById('explore-subtitle');
-    if (exploreSubtitle) exploreSubtitle.textContent = t.exploreSubtitle;
-
-    const scrollHintText = document.getElementById('scroll-hint-text');
-    if (scrollHintText) scrollHintText.textContent = t.scrollHint;
-
-    // Update chips
-    const chips = document.querySelectorAll('.chip');
-    if (chips.length >= 5) {
-      chips[0].textContent = t.chip1;
-      chips[1].textContent = t.chip2;
-      chips[2].textContent = t.chip3;
-      chips[3].textContent = t.chip4;
-      chips[4].textContent = t.chip5;
+    const askBtn = document.getElementById('ask-btn');
+    if (askBtn) {
+      askBtn.querySelector('#ask-btn-text').textContent = t.askBtn;
     }
 
-    // Update lang buttons active state
-    document.querySelectorAll('.lang-btn').forEach(btn => {
-      if (btn.dataset.lang === lang) {
-        btn.classList.add('active');
-        btn.setAttribute('aria-pressed', 'true');
-      } else {
-        btn.classList.remove('active');
-        btn.setAttribute('aria-pressed', 'false');
-      }
-    });
+    const charCount = document.getElementById('char-count');
+    if (charCount) charCount.textContent = t.charCount;
   }
 
-  applyLanguage(currentLang);
-
-  // Language buttons event listener
-  document.querySelectorAll('.lang-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      applyLanguage(btn.dataset.lang);
-    });
-  });
-
-  // Theme Cycle button
+  // ── Theme cycle button event ──────────────────────────────────────────*/
   const themeCycleBtn = document.getElementById('theme-cycle-btn');
   if (themeCycleBtn) {
-    themeCycleBtn.addEventListener('click', () => {
-      const idx = themes.indexOf(currentTheme);
-      const nextTheme = themes[(idx + 1) % themes.length];
-      currentTheme = nextTheme;
-      localStorage.setItem('ss-theme', nextTheme);
-      document.documentElement.setAttribute('data-theme', nextTheme);
-      if (themeLabelEl) themeLabelEl.textContent = themeLabels[nextTheme];
-    });
+    themeCycleBtn.addEventListener('click', cycleTheme);
   }
 
-  /* ═══════════════════════════════════════════════
-     TEXTAREA CHARACTER COUNT & AUTOSIZE
-     ═══════════════════════════════════════════════ */
+  // ── Language button events ────────────────────────────────────────────*/
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const lang = btn.dataset.lang;
+      applyLanguage(lang);
+    });
+  })
+
+  // ── Initialize language from localStorage ─────────────────────────────*/
+  const html = document.documentElement;
+  if (currentLang && langMap[currentLang]) {
+    applyLanguage(currentLang);
+  }
+
+  // ── Question form ─────────────────────────────────────────────────────*/
+  const askForm = document.getElementById('ask-form');
   const askInput = document.getElementById('ask-input');
   const charCount = document.getElementById('char-count');
-  if (askInput && charCount) {
-    const updateCount = () => {
-      const len = askInput.value.length;
-      charCount.textContent = `${len} / 1000`;
-    };
-    askInput.addEventListener('input', updateCount);
-    updateCount();
+  const askBtn = document.getElementById('ask-btn');
+  const micBtn = document.getElementById('mic-btn');
+  const micLabel = document.getElementById('mic-label');
+
+  function updateCharCount() {
+    const length = askInput.value.length;
+    charCount.textContent = `${length} / 1000`;
+    if (length >= 1000) {
+      charCount.classList.add('warning');
+    } else {
+      charCount.classList.remove('warning');
+    }
   }
 
-  // Starter chips click handler
-  document.querySelectorAll('.chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      if (askInput) {
-        askInput.value = chip.textContent;
-        askInput.dispatchEvent(new Event('input'));
-        askInput.focus();
-      }
-    });
-  });
+  if (charCount) {
+    askInput.addEventListener('input', updateCharCount);
+    updateCharCount(); // initial
+  }
 
-  /* ═══════════════════════════════════════════════
-     SPEECH RECOGNITION (Working Mic Button)
-     ═══════════════════════════════════════════════ */
-  const micBtn = document.getElementById('mic-btn');
-  let recognition = null;
-  let isListening = false;
+  // ── Mic (Web Speech API) ─────────────────────────────────────────────*/
+  function initSpeechRecognition(langCode) {
+    const speechLang = langMap[langCode] || 'en-IN';
 
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SpeechRecognition && micBtn) {
-    recognition = new SpeechRecognition();
+    // Clean up any existing recognition
+    if (recognition) {
+      recognition.stop();
+      recognition = null;
+    }
+
+    // Check if Web Speech API is supported
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      console.warn('Web Speech API not supported in this browser');
+      if (micLabel) micLabel.textContent = 'Not supported';
+      return;
+    }
+
+    // Use the appropriate constructor
+    const Recognizer = 'SpeechRecognition' in window ? SpeechRecognition : webkitSpeechRecognition;
+    recognition = new Recognizer();
+    recognition.lang = speechLang;
     recognition.continuous = false;
-    recognition.interimResults = true;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
 
-    const langMap = {
-      en: 'en-IN',
-      hi: 'hi-IN',
-      kn: 'kn-IN',
-      ta: 'ta-IN',
-      te: 'te-IN'
-    };
-
-    micBtn.addEventListener('click', () => {
-      if (isListening) {
-        recognition.stop();
-        return;
-      }
-
-      recognition.lang = langMap[currentLang] || 'en-IN';
-      try {
-        recognition.start();
-      } catch (e) {
-        console.error('Speech recognition error:', e);
-      }
-    });
-
+    // Event handlers
     recognition.onstart = () => {
       isListening = true;
+      micBtn.setAttribute('aria-pressed', 'true');
       micBtn.classList.add('listening');
-      const micLabel = document.getElementById('mic-label');
-      if (micLabel) micLabel.textContent = translations[currentLang]?.micListen || 'Listening...';
+      if (micLabel) micLabel.textContent = `Listening (${speechLang})...`;
     };
 
     recognition.onresult = (event) => {
-      const transcript = Array.from(event.results)
-        .map(result => result[0])
-        .map(result => result.transcript)
-        .join('');
-      if (askInput) {
+      const transcript = event.results[0][0].transcript.trim();
+      if (transcript && askInput) {
         askInput.value = transcript;
-        askInput.dispatchEvent(new Event('input'));
+        updateCharCount();
+        // Auto-submit after a brief delay
+        setTimeout(() => {
+          if (askInput.value.trim()) {
+            askForm.dispatchEvent(new Event('submit'));
+          }
+        }, 500);
       }
     };
 
     recognition.onerror = (event) => {
-      console.warn('Speech recognition error:', event.error);
-      stopListening();
+      console.error('Speech recognition error:', event.error);
+      isListening = false;
+      micBtn.setAttribute('aria-pressed', 'false');
+      micBtn.classList.remove('listening');
+      if (micLabel) micLabel.textContent = `Speak (${speechLang})`;
     };
 
     recognition.onend = () => {
-      stopListening();
+      isListening = false;
+      micBtn.setAttribute('aria-pressed', 'false');
+      micBtn.classList.remove('listening');
+      if (micLabel) micLabel.textContent = `Speak (${speechLang})`;
     };
-  } else if (micBtn) {
-    micBtn.title = 'Speech recognition not supported in this browser';
-    micBtn.style.opacity = '0.5';
   }
 
-  function stopListening() {
-    isListening = false;
-    if (micBtn) micBtn.classList.remove('listening');
-    const micLabel = document.getElementById('mic-label');
-    if (micLabel) micLabel.textContent = translations[currentLang]?.micSpeak || 'Speak';
+  // ── Mic button click ──────────────────────────────────────────────────*/
+  if (micBtn) {
+    micBtn.addEventListener('click', () => {
+      if (isListening) {
+        // Stop recognition
+        if (recognition) {
+          recognition.stop();
+        }
+      } else {
+        // Start recognition
+        initSpeechRecognition(currentLang);
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error('Could not start recognition:', e);
+          if (micLabel) micLabel.textContent = 'Error listening';
+        }
+      }
+    });
   }
 
-  /* ═══════════════════════════════════════════════
-     PIPELINE & CHAT SUBMISSION (3D Animation Phases)
-     ══════════════════════════════════════════════ */
-  const askForm = document.getElementById('ask-form');
-  const progressBar = document.getElementById('progress-bar');
-  const pipelineTrace = document.getElementById('pipeline-trace');
-  const pipelineSteps = document.getElementById('pipeline-steps');
-  const answerContainer = document.getElementById('answer-container');
-  const bookGraphic = document.querySelector('.constitution-book-3d-graphic');
-
+  // ── Form submit ───────────────────────────────────────────────────────*/
   if (askForm) {
     askForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const query = askInput.value.trim();
       if (!query) return;
 
-      // Phase A: Query Launch (tilt book open effect)
-      if (bookGraphic) {
-        bookGraphic.style.transform = 'rotateX(0deg) rotateY(-28deg) scale(1.05)';
-        bookGraphic.style.boxShadow = '25px 40px 60px rgba(212,175,55,0.3)';
+      // Disable input during processing
+      if (askInput) askInput.disabled = true;
+      if (askBtn) askBtn.disabled = true;
+      if (micBtn) {
+        micBtn.disabled = true;
+        micBtn.classList.add('listening');
       }
 
-      // Smooth scroll to results
-      const resultsSection = document.getElementById('results-section');
-      if (resultsSection) {
-        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Show pipeline trace
+      const pipelineTrace = document.getElementById('pipeline-trace');
+      const pipelineSteps = document.getElementById('pipeline-steps');
+      if (pipelineTrace && pipelineSteps) {
+        pipelineTrace.hidden = false;
+        // Reset steps
+        pipelineSteps.innerHTML = `
+          <div class="pipeline-step active" data-step="1">Understanding</div>
+          <div class="pipeline-step" data-step="2">Clarification</div>
+          <div class="pipeline-step" data-step="3">Retrieval</div>
+          <div class="pipeline-step" data-step="4">Verification</div>
+          <div class="pipeline-step" data-step="5">Explanation</div>
+        `;
+        pipelineStep = 0;
+        pipelineTimeouts = [];
       }
-
-      // Start progress bar
-      if (progressBar) {
-        progressBar.className = 'progress-bar loading';
-      }
-
-      // Initialize pipeline steps
-      const stepsOrder = ['Understanding', 'Clarification', 'Retrieval', 'Verification', 'Explanation'];
-      pipelineTrace.hidden = false;
-      pipelineSteps.innerHTML = stepsOrder.map(name => `
-        <div class="pipeline-step running" id="step-${name.toLowerCase()}">
-          <div class="pipeline-step-header">
-            <span>${name}</span>
-            <span class="pipeline-step-status">Running...</span>
-          </div>
-        </div>
-      `).join('');
-
-      answerContainer.innerHTML = `
-        <div class="answer-banner">
-          <h2>Analyzing Constitution...</h2>
-          <p>Running multi-step pipeline for: "${escapeHtml(query)}"</p>
-        </div>
-      `;
 
       try {
-        const response = await fetch('/chat', {
+        // Submit to FastAPI backend
+        const response = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: query, lang: currentLang })
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            query,
+            session_id: 'current',
+            lang: currentLang
+          })
         });
 
         const data = await response.json();
 
-        // Complete progress bar
-        if (progressBar) {
-          progressBar.className = 'progress-bar done';
+        // Hide pipeline trace, show answer
+        if (pipelineTrace) pipelineTrace.hidden = true;
+
+        // Display answer
+        displayAnswer(data);
+
+        // Reset form
+        if (askForm) askForm.reset();
+        updateCharCount();
+
+      } catch (error) {
+        console.error('Chat error:', error);
+        const answerContainer = document.getElementById('answer-container');
+        if (answerContainer) {
+          answerContainer.innerHTML = `
+            <div class="answer-banner">
+              <h2>Error</h2>
+              <p>Failed to get answer. Please try again.</p>
+            </div>
+          `;
         }
-
-        // Update pipeline steps from backend data
-        if (data.steps) {
-          data.steps.forEach(st => {
-            const el = document.getElementById(`step-${st.name.toLowerCase()}`);
-            if (el) {
-              el.className = `pipeline-step ${st.status}`;
-              const statusSpan = el.querySelector('.pipeline-step-status');
-              if (statusSpan) statusSpan.textContent = st.status.toUpperCase();
-            }
-          });
-        }
-
-        // Phase C: Answer Cards Unfold (3D folio page opening)
-        renderAnswers(data);
-
-      } catch (err) {
-        console.error('Chat error:', err);
-        if (progressBar) progressBar.className = 'progress-bar done';
-        answerContainer.innerHTML = `
-          <div class="answer-banner">
-            <h2>Connection Error</h2>
-            <p>Could not reach Samvidhan Saathi backend. Please check your network.</p>
-          </div>
-        `;
       } finally {
-        // Phase D: Idle Reset (settle book smoothly)
-        setTimeout(() => {
-          if (bookGraphic) {
-            bookGraphic.style.transform = 'rotateX(12deg) rotateY(-18deg) rotateZ(3deg)';
-            bookGraphic.style.boxShadow = '20px 30px 50px rgba(0,0,0,0.6)';
-          }
-        }, 1200);
+        // Re-enable inputs
+        if (askInput) askInput.disabled = false;
+        if (askBtn) askBtn.disabled = false;
+        if (micBtn) {
+          micBtn.disabled = false;
+          micBtn.classList.remove('listening');
+        }
       }
     });
   }
 
-  function renderAnswers(data) {
-    if (data.type === 'refuse' || data.type === 'out_of_domain' || data.type === 'insufficient') {
-      answerContainer.innerHTML = `
+  // ── Display answer ─────────────────────────────────────────────────────*/
+  function displayAnswer(data) {
+    const answerContainer = document.getElementById('answer-container');
+    if (!answerContainer) return;
+
+    let html = '';
+
+    if (data && data.answer) {
+      html = `
         <div class="answer-banner">
-          <h2>Notice</h2>
-          <p>${escapeHtml(data.message)}</p>
+          <h2>Answer</h2>
+          <p class="article-part">${data.articlePart || 'Article'}</p>
+        </div>
+
+        <div class="article-card-result">
+          <div class="article-header">
+            <h3>${data.articleTitle || 'Article'}</h3>
+            <span class="article-part">${data.articlePart || ''}</span>
+          </div>
+          <blockquote class="quote-box">
+            "${data.verbatim || ''}"
+          </blockquote>
+
+          <div class="explanation-box">
+            ${data.explanation || 'No explanation available.'}
+          </div>
+        </div>
+
+        ${data.followup ? `
+          <div class="article-actions">
+            <button class="primary-btn" style="width: 100%;">Show Context →</button>
+          </div>
+        ` : ''}
+      `;
+    } else if (data && data.pendingClarification) {
+      html = `
+        <div class="answer-banner">
+          <h2>Clarification Needed</h2>
+          <p>${data.pendingClarification}</p>
         </div>
       `;
-      return;
-    }
-
-    if (data.articles && data.articles.length > 0) {
-      let html = `
-        <div class="answer-banner">
-          <h2>Constitution Analysis Complete</h2>
-          <p>${escapeHtml(data.message)}</p>
-          ${data.part_iii_note ? `<p style="font-size:0.85rem; color:var(--gold-primary); margin-top:0.5rem;">${escapeHtml(data.part_iii_note)}</p>` : ''}
-        </div>
-      `;
-
-      data.articles.forEach((art, idx) => {
-        const delay = idx * 0.08;
-        html += `
-          <article class="article-card-result" style="animation-delay: ${delay}s">
-            <div class="article-header">
-              <h3>Article ${escapeHtml(art.article_no)} — ${escapeHtml(art.title)}</h3>
-              <span class="article-part">${escapeHtml(art.part)}</span>
-            </div>
-            <div class="quote-box">
-              "${escapeHtml(art.quote)}"
-            </div>
-            ${art.explanation ? `<div class="explanation-box"><strong>Plain-Language Explanation:</strong> ${escapeHtml(art.explanation)}</div>` : ''}
-            <div class="article-actions">
-              <button class="ghost-btn copy-btn" type="button" data-quote="${escapeHtml(art.quote)}">Copy Quote</button>
-              <button class="ghost-btn listen-btn" type="button" data-text="Article ${escapeHtml(art.article_no)}. ${escapeHtml(art.explanation || art.quote)}">Listen</button>
-            </div>
-          </article>
-        `;
-      });
-
-      answerContainer.innerHTML = html;
-
-      // Wire copy & speech synthesis buttons
-      document.querySelectorAll('.copy-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          navigator.clipboard.writeText(btn.dataset.quote);
-          const orig = btn.textContent;
-          btn.textContent = 'Copied!';
-          setTimeout(() => btn.textContent = orig, 1500);
-        });
-      });
-
-      document.querySelectorAll('.listen-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance(btn.dataset.text);
-            window.speechSynthesis.speak(utterance);
-          }
-        });
-      });
-
     } else {
-      answerContainer.innerHTML = `
+      html = `
         <div class="answer-banner">
-          <h2>No Direct Articles Found</h2>
-          <p>${escapeHtml(data.message || 'No matching constitutional provisions found.')}</p>
+          <h2>No Answer</h2>
+          <p>I couldn't find an answer to that question. Please try rephrasing.</p>
         </div>
       `;
     }
+
+    answerContainer.innerHTML = html;
+
+    // Re-apply translations and IntersectionObserver after content change
+    setTimeout(() => {
+      observeScrollReveals();
+    }, 100);
   }
 
-  function escapeHtml(str) {
-    if (!str) return '';
-    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-  }
+  // ── IntersectionObserver for scroll reveals ─────────────────────────────*/
+  function initIntersectionObserver() {
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px'
+    };
 
-  /* ═══════════════════════════════════════════════
-     INTERSECTION OBSERVER FOR SCROLL TRANSITIONS
-     ═══════════════════════════════════════════════ */
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.style.opacity = '1';
-        entry.target.style.transform = 'translateY(0)';
-      }
-    });
-  }, { threshold: 0.1 });
-
-  document.querySelectorAll('.constitution-card, .welcome-greeting-banner, .question-card-container').forEach(el => {
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(25px)';
-    el.style.transition = 'opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
-    observer.observe(el);
-  });
-
-  // Initialize language selector with localStorage persistence
-  function initLanguageSelector() {
-    const langButtons = document.querySelectorAll('.lang-btn');
-    if (langButtons.length === 0) return;
-
-    // Set initial active state
-    langButtons.forEach(btn => {
-      if (btn.dataset.lang === currentLang) {
-        btn.classList.add('active');
-        btn.setAttribute('aria-pressed', 'true');
-      } else {
-        btn.classList.remove('active');
-        btn.setAttribute('aria-pressed', 'false');
-      }
-    });
-
-    // Add click handlers
-    langButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        applyLanguage(btn.dataset.lang);
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const card = entry.target;
+          // Add flip-in class for 3D folio card effect
+          card.classList.add('folio-flip-in');
+          // Unobserve after first trigger
+          observer.unobserve(card);
+        }
       });
+    }, observerOptions);
+
+    // Observe all folio cards
+    document.querySelectorAll('.constitution-card').forEach(card => {
+      observer.observe(card);
     });
   }
 
-  // Run after DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      initLanguageSelector();
+  // ── Folio card flip-in animation ───────────────────────────────────────*/
+  function observeScrollReveals() {
+    const cards = document.querySelectorAll('.constitution-card');
+    cards.forEach((card, index) => {
+      const rect = card.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom >= 0) {
+        card.classList.add('folio-flip-in');
+      }
     });
-  } else {
-    initLanguageSelector();
   }
+
+  // ── Startup: apply saved theme and language ────────────────────────────*/
+  const html = document.documentElement;
+
+  // Apply theme
+  if (currentTheme && themeOrder.includes(currentTheme)) {
+    applyTheme(currentTheme);
+  }
+
+  // Apply language
+  if (currentLang && langMap[currentLang]) {
+    applyLanguage(currentLang);
+  }
+
+  // ── Theme cycle button ────────────────────────────────────────────────*/
+  if (themeCycleBtn) {
+    themeCycleBtn.addEventListener('click', () => {
+      cycleTheme();
+    });
+  }
+
+  // ── Initialise IntersectionObserver after DOM is ready ──────────────────*/
+  if (window.addEventListener) {
+    window.addEventListener('load', () => {
+      initIntersectionObserver();
+    });
+  }
+
+  // ── Expose for HTML attributes ─────────────────────────────────────────*/
+  window.SamvidhanSaathi = {
+    applyTheme,
+    cycleTheme,
+    applyLanguage,
+    getCurrentLang: () => currentLang,
+    getCurrentTheme: () => currentTheme
+  };
 
 })();

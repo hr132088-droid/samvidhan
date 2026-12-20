@@ -13,13 +13,157 @@
 </head>
 
 <body>
+  <!-- Reduced motion preference -->
+  <meta name="color-scheme" content="dark light">
 
-  <!-- Ambient background layer (bg-gold-waves.png) -->
+  <!-- ═══ INTRO GATE: Full-screen ceremonial opening ═══ -->
+  <div id="book-intro" class="book-intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" style="opacity: 1; transition: opacity 0.6s ease;">
+    <div class="intro-overlay" aria-hidden="true"></div>
+
+    <div class="intro-container" role="document">
+      <h2 id="intro-title" class="intro-title" aria-hidden="true">The Constitution of India</h2>
+
+      <div class="book-3d" role="button" tabindex="0" aria-label="Open the Constitution of India book">
+        <!-- SVG-based 3D leather-bound book construction -->
+        <svg class="book-svg" viewbox="0 0 300 420" width="300" height="420" aria-hidden="true">
+          <defs>
+            <!-- Leather grain texture -->
+            <pattern id="leatherTexture" width="4" height="4" patternUnits="userSpaceOnUse">
+              <path d="M0,0 C0.5,0.3 1,0 1.5,0.5 L1.5,1.5 C1,1.8 0.5,2 0,2 L0,0" fill="none" stroke="#3a2a20" stroke-width="0.1"/>
+              <path d="M0,0 C0.3,0.5 0.5,1 0.8,1.2 L0.8,2 C0.5,2.2 0.3,2.5 0,2.8 Z" fill="#3a2a20"/>
+            </pattern>
+
+            <!-- Ashoka Chakra / Dharma Chakra SVG -->
+            <symbol id="ashoka-chakra" viewbox="0 0 48 48">
+              <circle cx="24" cy="24" r="20" fill="none" stroke="#e7a037" stroke-width="1.5"/>
+              <circle cx="24" cy="24" r="3" fill="#e7a037"/>
+              <g class="spokes" stroke="#e7a037" stroke-width="1">
+                <line x1="24" y1="6" x2="24" y2="21"/>
+                <line x1="27.9" y1="6.3" x2="25.7" y2="21.1"/>
+                <line x1="31.6" y1="7.3" x2="27.3" y2="20.6"/>
+                <line x1="35" y1="9" x2="28.7" y2="19.5"/>
+                <line x1="38" y1="11.5" x2="29.7" y2="18.1"/>
+                <line x1="40.5" y1="14.5" x2="30.5" y2="16.3"/>
+                <line x1="42" y1="18" x2="30.9" y2="14.3"/>
+                <line x1="42.7" y1="21.9" x2="30.9" y2="12.1"/>
+                <line x1="42" y1="26" x2="30.5" y2="23.7"/>
+                <line x1="40.5" y1="29.5" x2="29.7" y2="21.9"/>
+                <line x1="38" y1="32.5" x2="28.7" y2="28.5"/>
+                <line x1="35" y1="35" x2="27.3" y2="27.4"/>
+                <line x1="31.6" y1="36.7" x2="25.7" y2="26.9"/>
+                <line x1="27.9" y1="37.7" x2="24.3" y2="26.9"/>
+                <line x1="24" y1="38" x2="24" y2="27"/>
+                <line x1="20.1" y1="37.7" x2="22.3" y2="26.9"/>
+                <line x1="16.4" y1="36.7" x2="20.7" y2="26.9"/>
+                <line x1="13" y1="35" x2="19.3" y2="27.4"/>
+                <line x1="10" y1="32.5" x2="18.3" y2="28.5"/>
+                <line x1="7.5" y1="29.5" x2="17.3" y2="21.9"/>
+                <line x1="6" y1="26" x2="16.5" y2="23.7"/>
+                <line x1="5.3" y1="21.9" x2="17.1" y2="12.1"/>
+                <line x1="6" y1="18" x2="17.1" y2="14.3"/>
+                <line x1="7.5" y1="14.5" x2="17.5" y2="16.3"/>
+              </g>
+            </symbol>
+
+            <!-- Gold emboss filter -->
+            <filter id="goldEmboss">
+              <feOffset dx="2" dy="2"/>
+              <feSpecularLighting in="SourceGraphic" surfaceScale="5" lighting-color="#d4af37">
+                <feLightSource azimuth="30" elevation="60"/>
+              </feSpecularLighting>
+              <feComposite in="SourceGraphic" operator="in"/>
+              <feComposite in="SourceGraphic" operator="out"/>
+            </filter>
+
+            <!-- Soft page shadow -->
+            <filter id="pageShadow">
+              <feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#000" flood-opacity="0.4"/>
+            </filter>
+          </defs>
+
+          <!-- Book binding spine (stitched) -->
+          <g class="book-spine">
+            <path d="M0,0 V420" stroke="#5a3a15" stroke-width="2.5" fill="none"/>
+            <path d="M280,0 V420" stroke="#5a3a15" stroke-width="2.5" fill="none"/>
+            <!-- Stitch marks -->
+            <g fill="#5a3a15">
+              <circle cx="14" cy="21" r="0.8"/>
+              <circle cx="276" cy="21" r="0.8"/>
+              <circle cx="14" cy="210" r="0.8"/>
+              <circle cx="276" cy="210" r="0.8"/>
+              <circle cx="14" cy="399" r="0.8"/>
+              <circle cx="276" cy="399" r="0.8"/>
+            </g>
+          </g>
+
+          <!-- Front cover -->
+          <g class="book-cover-front">
+            <rect width="300" height="420" rx="8" ry="8" fill="#2d1a1a"/>
+            <rect width="300" height="420" rx="8" ry="8" fill="#3d2a24" stroke="#5a3a15" stroke-width="1"/>
+            <!-- Leather grain -->
+            <rect width="300" height="420" rx="8" ry="8" fill="url(#leatherTexture)"/>
+            <!-- Gold title -->
+            <text x="150" y="260" text-anchor="middle" font-family="'Crimon Pro', serif" font-size="14" fill="#e7a037" font-weight="700" filter="url(#goldEmboss)">CONSTITUTION OF INDIA</text>
+            <!-- Ashoka Chakra emblem -->
+            <use href="#ashoka-chakra" x="126" y="130" width="48" height="48"/>
+            <text x="150" y="190" text-anchor="middle" font-family="'Crimon Pro', serif" font-size="11" fill="#5a3a17">Sovereign Democratic Republic</text>
+          </g>
+
+          <!-- Book pages (creamy parchment with gold shimmer) -->
+          <g class="book-pages" fill="none" stroke="none">
+            <g transform="translate(15, 15)">
+              <!-- Page stack -->
+              <g fill="#fff5e6">
+                <rect width="270" height="390" rx="6" ry="6" fill="#fff5e6" filter="url(#pageShadow)"/>
+                <!-- Page lines (subtle) -->
+                <g fill="#5a3a15">
+                  <line x1="10" y1="3" x2="260" y2="3" stroke-width="0.3"/>
+                  <line x1="10" y1="18" x2="260" y2="18" stroke-width="0.3"/>
+                  <line x1="10" y1="33" x2="260" y2="33" stroke-width="0.3"/>
+                  <line x1="10" y1="48" x2="260" y2="48" stroke-width="0.3"/>
+                  <line x1="10" y1="63" x2="260" y2="63" stroke-width="0.3"/>
+                  <line x1="10" y1="78" x2="260" y2="78" stroke-width="0.3"/>
+                  <line x1="10" y1="93" x2="260" y2="93" stroke-width="0.3"/>
+                  <line x1="10" y1="108" x2="260" y2="108" stroke-width="0.3"/>
+                  <line x1="10" y1="123" x2="260" y2="123" stroke-width="0.3"/>
+                  <line x1="10" y1="138" x2="260" y2="138" stroke-width="0.3"/>
+                  <line x1="10" y1="153" x2="260" y2="153" stroke-width="0.3"/>
+                  <line x1="10" y1="168" x2="260" y2="168" stroke-width="0.3"/>
+                  <line x1="10" y1="183" x2="260" y2="183" stroke-width="0.3"/>
+                  <line x1="10" y1="198" x2="260" y2="198" stroke-width="0.3"/>
+                  <line x1="10" y1="213" x2="260" y2="213" stroke-width="0.3"/>
+                  <line x1="10" y1="228" x2="260" y2="228" stroke-width="0.3"/>
+                  <line x1="10" y1="243" x2="260" y2="243" stroke-width="0.3"/>
+                </g>
+              </g>
+              <!-- Golden light shimmer sweep -->
+              <rect x="10" y="10" width="250" height="380" fill="none" stroke="#d4af37" stroke-width="1" opacity="0.3"/>
+            </g>
+          </g>
+
+          <!-- Open page glow effect (visible when book is open) -->
+          <g class="page-glow" opacity="0">
+            <rect x="15" y="15" width="270" height="390" rx="6" ry="6" fill="#fff5e6" filter="url(#pageShadow)"/>
+          </g>
+        </svg>
+
+        <!-- Pulsing cue -->
+        <div class="cue-pulse" aria-label="Click to open the Constitution" role="status">
+          <span class="cue-text" id="cue-text"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reopen button -->
+    <button class="reopen-btn" aria-label="Reopen the Constitution book" role="button">
+      Reopen Book
+    </button>
+  </div>
+
+  <!-- Ambient background layer (pure CSS/ SVG, NO raster images) -->
   <div id="bg-canvas" style="
     position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background-image: url('/static/assets/Ambient%20background.webp');
-    background-size: cover; background-position: center;
-    transform: scale(1.14); transform-origin: top left;
+    overflow: hidden;
   "
        aria-hidden="true"></div>
 
@@ -113,98 +257,124 @@
           display: inline-grid; place-items: center;
           flex-shrink: 0;
         ">
-          <img id="book-closed-img" src="/static/assets/closed%20book%20Hero.webp"
-               alt="Closed Constitution of India book"
-               style="
-                position: relative;
-                width: 260px; height: 350px;
-                transform: scale(1.12); transform-origin: top left;
-                mask-image: radial-gradient(ellipse 72% 72% at 45% 45%, #000 68%, transparent 100%);
-                -webkit-mask-image: radial-gradient(ellipse 72% 72% at 45% 45%, #000 68%, transparent 100%);
-                transition: opacity 0.6s ease;
-               />
-          <img id="book-open-img" src="/static/assets/Open%20book%20Transition.webp"
-               alt="Open Constitution of India book revealing parchment pages"
-               style="
-                position: absolute; inset: 0;
-                width: 260px; height: 350px;
-                transform: scale(1.12); transform-origin: top left;
-                mask-image: radial-gradient(ellipse 72% 72% at 45% 45%, #000 68%, transparent 100%);
-                -webkit-mask-image: radial-gradient(ellipse 72% 72% at 45% 45%, #000 68%, transparent 100%);
-                opacity: 0;
-                transition: opacity 0.6s ease;
-               />
+          <!-- Static 3D book graphic - pure CSS + inline SVG -->
+          <div class="constitution-book-3d-graphic" style="
+            width: 260px; height: 350px;
+            background: linear-gradient(135deg, #1b264f 0%, #111625 100%);
+            border-radius: 6px 12px 12px 6px;
+            box-shadow: 20px 30px 50px rgba(0,0,0,0.6), inset 3px 0 10px rgba(255,255,255,0.15);
+            transform: rotateX(12deg) rotateY(-18deg) rotateZ(3deg);
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
           ">
-        </div>
-
-      </div>
-
-      <!-- Welcome Greeting Banner right above Question Box -->
-      <div class="welcome-greeting-banner" id="greeting-banner" style="
-        background: rgba(20, 20, 22, 0.72);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(212, 175, 55, 0.28);
-        border-radius: 12px;
-        padding: 1rem 1.25rem;
-        box-shadow: var(--shadow-card);
-        backdrop-filter: blur(10px);
-        position: relative;
-        margin-top: 1rem;
-        opacity: 0;
-        transform: translateY(36px) scale(0.96);
-        pointer-events: none;
-        transition: opacity 0.4s ease, transform 0.4s ease;
-      ">
-        <div class="greeting-icon">🙏</div>
-        <div class="greeting-content">
-          <strong id="greeting-title">Namaste! I am Samvidhan Saathi</strong>, your constitutional guide. Ask me about Fundamental Rights, Articles, Duties, or legal principles. I provide verbatim Article text and explanations.
-        </div>
-      </div>
-
-      <!-- High-contrast Question Input Card -->
-      <div class="question-card-container">
-        <form id="ask-form" novalidate autocomplete="off">
-          <label for="ask-input" class="sr-only">Ask the Constitution</label>
-          <textarea
-            id="ask-input"
-            name="question"
-            rows="3"
-            placeholder="What does the Constitution say about equality?"
-            aria-describedby="ask-hint char-count"
-            maxlength="1000"
-          >What does the Constitution say about equality?</textarea>
-
-          <div class="stage-footer">
-            <div class="stage-footer-left">
-              <span id="char-count" class="char-count" aria-live="polite">0 / 1000</span>
-              <span id="ask-hint" class="hint-text"><kbd>Enter</kbd> to ask · <kbd>Shift+Enter</kbd> for newline</span>
+            <div class="book-spine">
             </div>
-            <div class="stage-actions">
-              <button id="mic-btn" type="button" class="ghost-btn mic-btn" aria-pressed="false" title="Voice input">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
-                <span id="mic-label">Speak</span>
-              </button>
-              <button type="submit" class="primary-btn" id="ask-btn">
-                <span id="ask-btn-text">Ask Saathi</span>
-                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" width="16" height="16"><path d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"/></svg>
-              </button>
+            <div class="book-cover-front">
+              <div class="gold-emboss-border">
+                <div class="book-emblem-svg">
+                  <svg viewbox="0 0 48 48" fill="none" aria-hidden="true">
+                    <circle cx="24" cy="24" r="20" stroke="#d4af37" stroke-width="1.5"/>
+                    <circle cx="24" cy="24" r="3" fill="#d4af37"/>
+                    <g class="spokes" stroke="#d4af37" stroke-width="1">
+                      <line x1="24" y1="6" x2="24" y2="21"/>
+                      <line x1="27.9" y1="6.3" x2="25.7" y2="21.1"/>
+                      <line x1="31.6" y1="7.3" x2="27.3" y2="20.6"/>
+                      <line x1="35" y1="9" x2="28.7" y2="19.5"/>
+                      <line x1="38" y1="11.5" x2="29.7" y2="18.1"/>
+                      <line x1="40.5" y1="14.5" x2="30.5" y2="16.3"/>
+                      <line x1="42" y1="18" x2="30.9" y2="14.3"/>
+                      <line x1="42.7" y1="21.9" x2="30.9" y2="12.1"/>
+                      <line x1="42" y1="26" x2="30.5" y2="23.7"/>
+                      <line x1="40.5" y1="29.5" x2="29.7" y2="21.9"/>
+                      <line x1="38" y1="32.5" x2="28.7" y2="28.5"/>
+                      <line x1="35" y1="35" x2="27.3" y2="27.4"/>
+                      <line x1="31.6" y1="36.7" x2="25.7" y2="26.9"/>
+                      <line x1="27.9" y1="37.7" x2="24.3" y2="26.9"/>
+                      <line x1="24" y1="38" x2="24" y2="27"/>
+                      <line x1="20.1" y1="37.7" x2="22.3" y2="26.9"/>
+                      <line x1="16.4" y1="36.7" x2="20.7" y2="26.9"/>
+                      <line x1="13" y1="35" x2="19.3" y2="27.4"/>
+                      <line x1="10" y1="32.5" x2="18.3" y2="28.5"/>
+                      <line x1="7.5" y1="29.5" x2="17.3" y2="21.9"/>
+                      <line x1="6" y1="26" x2="16.5" y2="23.7"/>
+                      <line x1="5.3" y1="21.9" x2="17.1" y2="12.1"/>
+                      <line x1="6" y1="18" x2="17.1" y2="14.3"/>
+                      <line x1="7.5" y1="14.5" x2="17.5" y2="16.3"/>
+                    </g>
+                  </svg>
+                </div>
+                <p class="book-title-text">CONSTITUTION<br>OF INDIA</p>
+              </div>
             </div>
           </div>
-        </form>
-      </div>
+        </div>
 
-      <!-- Starter Question Chips -->
-      <div class="chips-row" role="group" aria-label="Example questions">
-        <button class="chip" type="button">What are Fundamental Rights?</button>
-        <button class="chip" type="button">Article 21: Life & Liberty</button>
-        <button class="chip" type="button">Directive Principles of State Policy</button>
-        <button class="chip" type="button">Fundamental Duties</button>
-        <button class="chip" type="button">Article 14: Equality before Law</button>
-      </div>
+        <!-- Welcome Greeting Banner right above Question Box -->
+        <div class="welcome-greeting-banner" id="greeting-banner" style="
+          background: var(--bg-surface);
+          border: 1px solid var(--border-gold);
+          border-radius: 12px;
+          padding: 1rem 1.25rem;
+          box-shadow: var(--shadow-card);
+          backdrop-filter: blur(10px);
+          position: relative;
+          margin-top: 1rem;
+          opacity: 0;
+          transform: translateY(36px) scale(0.96);
+          pointer-events: none;
+          transition: opacity 0.4s ease, transform 0.4s ease;
+        ">
+          <div class="greeting-icon">🙏</div>
+          <div class="greeting-content">
+            <strong id="greeting-title">Namaste! I am Samvidhan Saathi</strong>, your constitutional guide. Ask me about Fundamental Rights, Articles, Duties, or legal principles. I provide verbatim Article text and explanations.
+          </div>
+        </div>
 
-      <div class="scroll-down-hint">
-        <span id="scroll-hint-text">Scroll to Explore Featured Articles &amp; Folio Cards</span>
-        <div class="scroll-arrow">↓</div>
+        <!-- High-contrast Question Input Card -->
+        <div class="question-card-container">
+          <form id="ask-form" novalidate autocomplete="off">
+            <label for="ask-input" class="sr-only">Ask the Constitution</label>
+            <textarea
+              id="ask-input"
+              name="question"
+              rows="3"
+              placeholder="What does the Constitution say about equality?"
+              aria-describedby="ask-hint char-count"
+              maxlength="1000"
+            >What does the Constitution say about equality?</textarea>
+
+            <div class="stage-footer">
+              <div class="stage-footer-left">
+                <span id="char-count" class="char-count" aria-live="polite">0 / 1000</span>
+                <span id="ask-hint" class="hint-text"><kbd>Enter</kbd> to ask · <kbd>Shift+Enter</kbd> for newline</span>
+              </div>
+              <div class="stage-actions">
+                <button id="mic-btn" type="button" class="ghost-btn mic-btn" aria-pressed="false" title="Voice input">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+                  <span id="mic-label">Speak</span>
+                </button>
+                <button type="submit" class="primary-btn" id="ask-btn">
+                  <span id="ask-btn-text">Ask Saathi</span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" width="16" height="16"><path d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"/></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Starter Question Chips -->
+        <div class="chips-row" role="group" aria-label="Example questions">
+          <button class="chip" type="button">What are Fundamental Rights?</button>
+          <button class="chip" type="button">Article 21: Life & Liberty</button>
+          <button class="chip" type="button">Directive Principles of State Policy</button>
+          <button class="chip" type="button">Fundamental Duties</button>
+          <button class="chip" type="button">Article 14: Equality before Law</button>
+        </div>
+
+        <div class="scroll-down-hint">
+          <span id="scroll-hint-text">Scroll to Explore Featured Articles & Folio Cards</span>
+          <div class="scroll-arrow">↓</div>
+        </div>
       </div>
     </section>
 
@@ -230,7 +400,7 @@
         <p class="section-subtitle" id="explore-subtitle">Browse core pillars of the Constitution of India.</p>
 
         <div class="explore-grid" id="explore-grid">
-          <!-- Populated or static cards -->
+          <!-- Static cards -->
           <article class="constitution-card" data-article="14">
             <div class="card-inner">
               <div class="card-front">
