@@ -109,3 +109,36 @@ def test_chat_returns_non_empty_summary_for_all_languages(monkeypatch):
         assert data["type"] == "answer"
         assert isinstance(data.get("summary"), str) and data["summary"].strip()
         assert lang in seen_langs
+
+
+def test_multiturn_followup_resolution():
+    from app.pipeline.understand import resolve_followup_query
+
+    history = [
+        {"question": "Explain Article 21", "summary": "Life and liberty", "primary_articles": ["21"]}
+    ]
+    resolved = resolve_followup_query("What are its exceptions?", history)
+    assert "Article 21" in resolved
+
+    non_followup = resolve_followup_query("Explain Article 14", history)
+    assert non_followup == "Explain Article 14"
+
+
+def test_chat_accepts_history_payload(monkeypatch):
+    monkeypatch.setattr(
+        "app.pipeline.generate_explanations",
+        lambda q, arts, **kw: {a["article_id"]: "Plain explanation." for a in arts},
+    )
+    res = client.post(
+        "/chat",
+        json={
+            "query": "What are its exceptions?",
+            "session_id": "ui-mt",
+            "lang": "en",
+            "history": [
+                {"question": "Explain Article 21", "summary": "Life and liberty", "primary_articles": ["21"]}
+            ],
+        },
+    )
+    assert res.status_code == 200
+    assert res.json()["type"] == "answer"

@@ -92,6 +92,7 @@ def _build_user_prompt(
     articles: list[dict[str, Any]],
     category: str | None = None,
     lang: str = "en",
+    prior_context: str = "",
 ) -> str:
     blocks = []
     for art in articles:
@@ -101,6 +102,8 @@ def _build_user_prompt(
             f"body: {art.get('body') or art.get('quote') or ''}"
         )
     header = f"User question: {query}\n\nVerified Articles:\n"
+    if prior_context:
+        header = f"Previous turn context: {prior_context[:260]}\n\n{header}"
     if category == "statutory_non_constitutional":
         header = (
             f"User question: {query}\n\n"

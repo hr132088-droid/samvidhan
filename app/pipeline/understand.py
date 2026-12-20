@@ -43,6 +43,29 @@ SITUATION_KEYWORDS = re.compile(
 )
 
 
+FOLLOWUP_REFERENCE_RE = re.compile(
+    r"\b(it|its|this\s+article|that\s+article|that\s+right|give\s+an\s+example|exceptions?)\b",
+    re.IGNORECASE,
+)
+
+
+def resolve_followup_query(query: str, history: list[dict] | None = None) -> str:
+    """Enrich a follow-up question with primary_articles from the previous turn."""
+    if not history:
+        return query
+    if extract_article_ids(query):
+        return query
+    if not FOLLOWUP_REFERENCE_RE.search(query):
+        return query
+    last_turn = history[-1] if isinstance(history[-1], dict) else {}
+    primary = last_turn.get("primary_articles") or []
+    if isinstance(primary, list) and primary:
+        refs = " ".join(f"Article {a}" for a in primary[:2] if a)
+        if refs:
+            return f"{query} (referring to {refs})"
+    return query
+
+
 def classify_query(query: str, history: list[str] | None = None) -> str:
     """Classify query intent.
 

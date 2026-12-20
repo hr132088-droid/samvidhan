@@ -267,6 +267,21 @@
         <button type="button" class="chip-btn chip-scenario" id="scenarioChipBtn" data-i18n="chip_scenario">Check a Real-Life Scenario</button>
       </div>
 
+      <!-- Recent Queries / Conversation History -->
+      <section class="history-section" id="historySection">
+        <div class="history-bar">
+          <button type="button" class="folio-btn" id="historyToggleBtn" aria-expanded="false">
+            <span data-i18n="recent_queries">Recent Queries</span>
+            <span id="historyCount">(0)</span>
+          </button>
+          <div class="folio-actions">
+            <button type="button" class="folio-btn" id="newChatBtn" data-i18n="new_chat">New Chat</button>
+            <button type="button" class="folio-btn" id="clearHistoryBtn" data-i18n="clear_history">Clear History</button>
+          </div>
+        </div>
+        <div class="history-list" id="historyList" hidden></div>
+      </section>
+
       <!-- 6 Pipeline Stages -->
       <section class="pipeline-section" id="pipelineSection" hidden>
         <p class="section-label" data-i18n="pipeline_label">Verification Pipeline</p>

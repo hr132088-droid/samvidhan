@@ -32,6 +32,7 @@ from app.pipeline import DISCLAIMER, run_pipeline
 from app.pipeline.agent import run_agent
 from app.pipeline.explain import FALLBACK_BY_LANG, FALLBACK_EXPLANATION
 from app.pipeline.guard import CASE_NOTE_BY_LANG, OUT_OF_SCOPE_BY_LANG, is_landmark_case, validate_query
+from app.pipeline.understand import resolve_followup_query
 from app.db.sqlite_client import DEFAULT_DB_PATH, count_articles
 
 # ── Project-root-aware paths ────────────────────────────────────────────
@@ -44,6 +45,7 @@ class ChatRequest(BaseModel):
     session_id: str = "default"
     pending_clarification: str | None = None
     lang: str = "en"
+    history: list[dict[str, Any]] = []
 
 
 class TTSRequest(BaseModel):
@@ -192,10 +194,11 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    recent_history = (req.history or [])[-3:]
     effective_query = (
         f"{req.pending_clarification} {cleaned_query}"
         if req.pending_clarification
-        else cleaned_query
+        else resolve_followup_query(cleaned_query, recent_history)
     )
 
     events: list[dict[str, Any]] = []

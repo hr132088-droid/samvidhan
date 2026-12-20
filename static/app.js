@@ -48,6 +48,9 @@
       copy_full_summary: "Copy Full Summary",
       scenario_prefix: "My rights scenario: ",
       part_iii_note: "Note: Most Fundamental Rights under Part III apply against the State (as defined in Article 12), not against private individuals or organisations.",
+      recent_queries: "Recent Queries",
+      new_chat: "New Chat",
+      clear_history: "Clear History",
       pipeline_label: "Verification Pipeline",
       explore_title: "Explore Featured Articles",
       explore_subtitle: "Click any folio card to inspect its verbatim text and explanation.",
@@ -100,6 +103,9 @@
       copy_full_summary: "पूरा सारांश कॉपी करें",
       scenario_prefix: "मेरी अधिकार स्थिति: ",
       part_iii_note: "नोट: भाग III के अंतर्गत अधिकांश मौलिक अधिकार राज्य (अनुच्छेद 12 में परिभाषित) के विरुद्ध लागू होते हैं, निजी व्यक्तियों या संगठनों के विरुद्ध नहीं।",
+      recent_queries: "हाल के प्रश्न",
+      new_chat: "नई चैट",
+      clear_history: "इतिहास मिटाएं",
       pipeline_label: "सत्यापन प्रक्रिया",
       explore_title: "प्रमुख अनुच्छेद देखें",
       explore_subtitle: "मूल पाठ और व्याख्या देखने के लिए किसी भी कार्ड पर क्लिक करें।",
@@ -152,6 +158,9 @@
       copy_full_summary: "ಪೂರ್ಣ ಸಾರಾಂಶ ಕಾಪಿ ಮಾಡಿ",
       scenario_prefix: "ನನ್ನ ಹಕ್ಕುಗಳ ಸನ್ನಿವೇಶ: ",
       part_iii_note: "ಗಮನಿಸಿ: ಭಾಗ III ರ ಅಡಿಯಲ್ಲಿನ ಬಹುತೇಕ ಮೂಲಭೂತ ಹಕ್ಕುಗಳು ರಾಜ್ಯದ (ವಿಧಿ 12 ರಲ್ಲಿ ವ್ಯಾಖ್ಯಾನಿಸಲಾದಂತೆ) ವಿರುದ್ಧ ಅನ್ವಯಿಸುತ್ತವೆ, ಖಾಸಗಿ ವ್ಯಕ್ತಿಗಳು ಅಥವಾ ಸಂಸ್ಥೆಗಳ ವಿರುದ್ಧವಲ್ಲ.",
+      recent_queries: "ಇತ್ತೀಚಿನ ಪ್ರಶ್ನೆಗಳು",
+      new_chat: "ಹೊಸ ಚಾಟ್",
+      clear_history: "ಇತಿಹಾಸ ಅಳಿಸಿ",
       pipeline_label: "ದೃಢೀಕರಣ ಹಂತಗಳು",
       explore_title: "ಪ್ರಮುಖ ವಿಧಿಗಳನ್ನು ನೋಡಿ",
       explore_subtitle: "ವಿವರಗಳನ್ನು ನೋಡಲು ಯಾವುದೇ ಕಾರ್ಡ್ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ.",
@@ -204,6 +213,9 @@
       copy_full_summary: "முழு சுருக்கத்தை நகலெடு",
       scenario_prefix: "எனது உரிமைச் சூழல்: ",
       part_iii_note: "குறிப்பு: பகுதி III இன் கீழ் உள்ள பெரும்பாலான அடிப்படை உரிமைகள் அரசுக்கு (பிரிவு 12 இல் வரையறுக்கப்பட்டுள்ளது) எதிராகவே பொருந்தும், தனிநபர்கள் அல்லது தனியார் நிறுவனங்களுக்கு எதிராக அல்ல.",
+      recent_queries: "சமீபத்திய கேள்விகள்",
+      new_chat: "புதிய அரட்டை",
+      clear_history: "வரலாற்றை அழி",
       pipeline_label: "சரிபார்ப்பு செயல்முறை",
       explore_title: "முக்கியப் பிரிவுகளைக் காண்க",
       explore_subtitle: "விளக்கத்தைக் காண எந்த அட்டையையும் கிளிக் செய்க.",
@@ -256,6 +268,9 @@
       copy_full_summary: "పూర్తి సారాంశాన్ని కాపీ చేయండి",
       scenario_prefix: "నా హక్కుల పరిస్థితి: ",
       part_iii_note: "గమనిక: భాగం III కింద ఉన్న చాలా ప్రాథమిక హక్కులు రాజ్యానికి (అధికరణ 12 లో నిర్వచించినట్లు) వ్యతిరేకంగా వర్తిస్తాయి, ప్రైవేట్ వ్యక్తులు లేదా సంస్థలకు వ్యతిరేకంగా కాదు.",
+      recent_queries: "ఇటీవలి ప్రశ్నలు",
+      new_chat: "కొత్త చాట్",
+      clear_history: "చరిత్రను తుడిచివేయి",
       pipeline_label: "ధృవీకరణ దశలు",
       explore_title: "ప్రముఖ అధికరణలను చూడండి",
       explore_subtitle: "వివరణ చూడటానికి ఏదైనా కార్డుపై క్లిక్ చేయండి.",
@@ -327,6 +342,94 @@
   const pipelineGrid = document.getElementById("pipelineGrid");
   const pipelineInspector = document.getElementById("pipelineInspector");
   const scenarioChipBtn = document.getElementById("scenarioChipBtn");
+  const HISTORY_KEY = "samvidhan_history_v1";
+  const historyToggleBtn = document.getElementById("historyToggleBtn");
+  const historyCount = document.getElementById("historyCount");
+  const historyList = document.getElementById("historyList");
+  const newChatBtn = document.getElementById("newChatBtn");
+  const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+  let sessionHistory = [];
+
+  function loadHistory() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory(items) {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 20)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  function renderHistory() {
+    const items = loadHistory();
+    if (historyCount) historyCount.textContent = `(${items.length})`;
+    if (!historyList) return;
+    historyList.innerHTML = "";
+    items.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "history-item";
+      const loadBtn = document.createElement("button");
+      loadBtn.type = "button";
+      loadBtn.className = "history-item-btn";
+      loadBtn.textContent = item.question;
+      loadBtn.addEventListener("click", () => {
+        if (queryInput) {
+          queryInput.value = item.question;
+          updateCharCount();
+        }
+        renderPipeline(item.response?.steps || []);
+        renderResults(item.response || {});
+        resultsSection?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "history-del-btn";
+      delBtn.setAttribute("aria-label", "Delete");
+      delBtn.textContent = "×";
+      delBtn.addEventListener("click", () => {
+        const next = loadHistory().filter((x) => x.id !== item.id);
+        saveHistory(next);
+        renderHistory();
+      });
+      row.append(loadBtn, delBtn);
+      historyList.appendChild(row);
+    });
+  }
+
+  historyToggleBtn?.addEventListener("click", () => {
+    if (!historyList) return;
+    const willOpen = historyList.hidden;
+    historyList.hidden = !willOpen;
+    historyToggleBtn.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  clearHistoryBtn?.addEventListener("click", () => {
+    saveHistory([]);
+    renderHistory();
+  });
+
+  newChatBtn?.addEventListener("click", () => {
+    sessionHistory = [];
+    pendingClarification = null;
+    if (queryInput) {
+      queryInput.value = "";
+      updateCharCount();
+      queryInput.focus();
+    }
+    if (resultsSection) resultsSection.hidden = true;
+    if (pipelineSection) pipelineSection.hidden = true;
+    stopSpeech();
+  });
+
+  renderHistory();
+
   const resultsSection = document.getElementById("resultsSection");
   let lastLatencyMs = null;
   let lastVerifiedIds = [];
@@ -1091,6 +1194,7 @@
           session_id: sessionId,
           pending_clarification: pendingClarification,
           lang: currentLang,
+          history: sessionHistory.slice(-3),
         }),
       });
 
@@ -1103,6 +1207,23 @@
       lastLatencyMs = Math.round(performance.now() - reqStart);
       lastVerifiedIds = (data.articles || []).map((a) => a.article_no).filter(Boolean);
       pendingClarification = data.type === "clarify" ? query : null;
+      sessionHistory.push({
+        question: query,
+        summary: (data.summary || data.message || "").slice(0, 220),
+        primary_articles: lastVerifiedIds.slice(0, 2),
+      });
+      if (sessionHistory.length > 3) sessionHistory = sessionHistory.slice(-3);
+
+      const saved = loadHistory();
+      saved.unshift({
+        id: `h_${Date.now()}`,
+        question: query,
+        lang: currentLang,
+        timestamp: new Date().toISOString(),
+        response: data,
+      });
+      saveHistory(saved);
+      renderHistory();
       if (thinkingTimer) {
         clearInterval(thinkingTimer);
         thinkingTimer = null;
