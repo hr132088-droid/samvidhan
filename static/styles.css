@@ -1,6 +1,8 @@
 /* ══════════════════════════════════════════════════════════════
    Samvidhan Saathi — The Living Constitution (Mockup Match & Pure CSS 3D)
    ══════════════════════════════════════════════════════════════ */
+
+/* Theme 1: Midnight Gold (Default Dark) */
 :root {
   /* Theme 1: Midnight Gold (Default Dark) */
   --bg-primary: #121212;
@@ -83,7 +85,6 @@ body {
   overflow-x: hidden;
   transition: background-color 0.4s ease, color 0.4s ease;
 }
-
 h1, h2, h3, h4, p { margin: 0; }
 button, textarea { font: inherit; color: inherit; }
 
@@ -94,6 +95,20 @@ button, textarea { font: inherit; color: inherit; }
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
+}
+
+/* bg-gold-waves.webp ambient pattern */
+#bg-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url('/static/assets/Ambient%20background.webp');
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.14);
+  transform-origin: top left;
+  filter: blur(0px);
+  opacity: 0.6;
 }
 
 .ambient-glow {
@@ -394,47 +409,6 @@ button, textarea { font: inherit; color: inherit; }
   100% { box-shadow: 0 0 0 0 rgba(229, 62, 62, 0); }
 }
 
-.primary-btn {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  background: var(--gold-gradient);
-  border: none; border-radius: 8px;
-  cursor: pointer; font-size: 0.9rem; font-weight: 600;
-  color: #111;
-  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
-  transition: all 0.2s ease;
-}
-.primary-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4); }
-.primary-btn:active { transform: translateY(1px); }
-
-/* Starter Chips Row */
-.chips-row {
-  display: flex; flex-wrap: wrap; gap: 0.5rem;
-}
-.chip {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-gold);
-  border-radius: 20px;
-  padding: 0.5rem 1rem;
-  font-size: 0.85rem; color: var(--text-muted);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.chip:hover {
-  border-color: var(--gold-primary);
-  color: var(--text-main);
-  background: var(--bg-surface-2);
-  transform: translateY(-1px);
-}
-
-.scroll-down-hint {
-  display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
-  margin-top: 1rem; color: var(--text-muted); font-size: 0.8rem;
-  opacity: 0.7; animation: bounceHint 2s infinite;
-}
-@keyframes bounceHint { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
-.scroll-arrow { font-size: 1.1rem; color: var(--gold-primary); }
-
 /* ── Results & Pipeline Section ── */
 .results-section {
   max-width: 1300px; margin: 0 auto; padding: 0 2rem 4rem;
@@ -541,7 +515,7 @@ button, textarea { font: inherit; color: inherit; }
   text-align: center;
 }
 .footer-inner { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.75rem; }
-#footer-disclaimer { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+#footer-disclaimer { font-size: 0.85rem; color: var(--text-muted); line-length: 1.5; }
 .footer-meta { font-size: 0.75rem; color: var(--gold-primary); letter-spacing: 0.05em; }
 
 /* Reduced Motion */

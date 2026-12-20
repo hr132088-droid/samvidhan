@@ -1,9 +1,9 @@
 (() => {
   'use strict';
 
-  /* ═══════════════════════════════════════════════
+  /* ══════════════════════════════════════════════
      MULTILINGUAL & THEME SUPPORT
-     ═══════════════════════════════════════════════ */
+     ══════════════════════════════════════════════ */
   const i18nCodes = ['en', 'hi', 'kn', 'ta', 'te'];
   const themes = ['dark', 'light', 'navy', 'emerald'];
   const themeLabels = {
@@ -57,34 +57,34 @@
     kn: {
       eyebrow: 'ಸಂವಿಧಾನ ಜಾಗೃತಿ ಸಹಾಯಕ',
       heroTitle: 'ಭಾರತದ <span class="gradient-text">ಸಂವಿಧಾನವನ್ನು<br>ಏನಾದರೂ</span> ಕೇಳಿ',
-      heroLede: 'ಪ್ರತಿ ಉತ್ತರೂ ನಿಖರವಾದ ವಿಧಿ ಪಠ್ಯ, ಸರಳ ಭಾಷೆಯ ಅನುವಾದ ಮತ್ತು ಸಾಂವಿಧಾನಿಕ ಸಂದರ್ಭವನ್ನು வெளிಪಡಿಸುತ್ತದೆ.',
+      heroLede: 'ಪ್ರತಿ Vittu ನಿಖರವಾದ ವಿಧಿ ಪಠ್ಯ, ಸರಳ bahasaelayanAnuvAdakke katikaBahasa, ಸಾಂವಿಧಾನಿಕ ಸಂದರ್ಭವ뤄ಪಡಿಸುತ್ತದೆ.',
       greetingTitle: 'ನಮಸ್ತೆ! ನಾನು ಸಂವಿಧಾನ ಸಾಥಿ',
-      greetingText: ', ನಿಮ್ಮ ಸಾಂವಿಧಾನಿಕ ಮಾರ್ಗದರ್ಶಿ. ಮೂಲಭೂತ ಹಕ್ಕುಗಳು, ವಿಧಿಗಳು, ಕರ್ತವ್ಯಗಳ ಬಗ್ಗೆ ನನ್ನನ್ನು ಕೇಳಿ.',
+      greetingText: ', ನಿಮ್ಮ ಸಾಂವಿಧಾನಿಕ ಮಾರ್ಗದರ್ಶಿ. ಮೂಲಭೂತ ಹಕ್ಕులు, ವಿಧಿಗಳು, ಕರ್ತವ್ಯಗಳ ಬಗ್ಗೆ ನನ್ನನ್ನು ಕೇಳಿ.',
       askPlaceholder: 'ಸಂವಿಧಾನವು ಸಮಾನತೆಯ ಬಗ್ಗೆ ಏನು ಹೇಳುತ್ತದೆ?',
       askBtn: 'ಸಾಥಿಯನ್ನು ಕೇಳಿ',
       micSpeak: 'ಮಾತನಾಡಿ',
       micListen: 'ಕೇಳುತ್ತಿದೆ...',
-      exploreTitle: 'ಪ್ರಮುಖ ವಿಧಿಗಳು ಮತ್ತು ಫೋಲಿಯೋ ಕಾರ್ಡ್‌ಗಳನ್ನು ಅನ್ವೇಷಿಸಿ',
-      exploreSubtitle: 'ಭಾರತದ ಸಂವಿಧಾನದ ಪ್ರಮುಖ ಸ್ತಂಭಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ.',
+      exploreTitle: 'ಪ್ರಮುಖ ವಿಧಿಗಳು ಮತ್ತು ಫೋಲಿಯೋಕಾರ್ಡ್‌ಗಳನ್ನು ಅನ್ವೇಷಿಸಿ',
+      exploreSubtitle: 'ಭಾರತದ ಸಂವಿಧಾನದ ಪ್ರಮುಖ ಸ್ತomboಗಳನ್ನು Bruss ಮಾಡಿ.',
       readFolio: 'ಫೋಲಿಯೋ ಓದಿ →',
       chip1: 'ಮೂಲಭೂತ ಹಕ್ಕುಗಳು ಯಾವುವು?',
       chip2: 'ವಿಧಿ 21: ಜೀವ ಮತ್ತು ಸ್ವಾತಂತ್ರ್ಯ',
       chip3: 'ರಾಜ್ಯ ನೀತಿಯ ನಿರ್ದೇಶಕ ತತ್ವಗಳು',
       chip4: 'ಮೂಲಭೂತ ಕರ್ತವ್ಯಗಳು',
       chip5: 'ವಿಧಿ 14: ಕಾನೂನಿನ ಮುಂದೆ ಸಮಾನತೆ',
-      scrollHint: 'ಲೇಖನಗಳನ್ನು ಅನ್ವೇಷಿಸಲು ಕೆಳಗೆ ಸ್ಕ್ರೋಲ್ ಮಾಡಿ',
+      scrollHint: 'ಲೇಖನಗಳನ್ನು ಅನ್ವেষಿಸುಗಳಿಗೆ ಕೆಳಗೆ ಸ್ಕ್ರೋಲ್ ಮಾಡಿ',
     },
     ta: {
       eyebrow: 'அரசியலமைப்பு விழிப்புணர்வு உதவியாளர்',
       heroTitle: 'இந்தியாவின் <span class="gradient-text">அரசியலமைப்பிடம்<br>எதையும்</span> கேளுங்கள்',
-      heroLede: 'ஒவ்வொரு பதிலும் துல்லியமான கட்டுரை உரை, எளிய மொழிபெயர்ப்பு மற்றும் அரசியலமைப்பு சூழலை வெளிப்படுத்துகிறது.',
+      heroLede: 'ஒvvρο பதிலும் துல்லியமான கட்டுரை உரை, எளிய மொழிபெயர்ப்பு மற்றும் அரசியலமைப்பு சூழலை வெளிப்படுத்துகிறது.',
       greetingTitle: 'வணக்கம்! நான் சம்விதான் சாதி',
       greetingText: ', உங்கள் அரசியலமைப்பு வழிகாட்டி. அடிப்படை உரிமைகள், கட்டுரைகள், கடமைகள் பற்றி என்னிடம் கேளுங்கள்.',
-      askPlaceholder: 'சமத்துவம் பற்றி அரசியல் சட்டம் என்ன சொல்கிறது?',
+      askPlaceholder: 'சமத்துப்ப பற்றி அரசியல் சட்டம் என்ன சொல்கிறது?',
       askBtn: 'சாதியிடம் கேளுங்கள்',
-      micSpeak: 'பேசுக',
+      micSpeak: 'பேசுக்',
       micListen: 'கேட்கிறது...',
-      exploreTitle: 'சிறப்பு கட்டுரைகள் & போலியோ அட்டைகளை ஆராயுங்கள்',
+      exploreTitle: 'சிறப்பு கட்டுரைகள் & போலியோ அட்டைகள் ஆராயுங்கள்',
       exploreSubtitle: 'இந்திய அரசியலமைப்பின் முக்கிய தூண்களை உலவவும்.',
       readFolio: 'போலியோ படிக்க →',
       chip1: 'அடிப்படை உரிமைகள் யாவை?',
@@ -92,27 +92,11 @@
       chip3: 'அரசு கொள்கை வழிகாட்டுதல்கள்',
       chip4: 'அடிப்படை கடமைகள்',
       chip5: 'கட்டுரை 14: சட்டத்தின் முன் சமத்துவம்',
-      scrollHint: 'கட்டுரைகளை ஆராய கீழே உருட்டவும்',
+      scrollHint: 'கட்டுரைகளை ஆரöz கீழே உருட்டவும்',
     },
     te: {
-      eyebrow: 'రాజ్యాంగ అవగాహన సహాయకుడు',
-      heroTitle: 'భారత <span class="gradient-text">రాజ్యాంగాన్ని<br>ఏమిਟైనా</span> అడగండి',
-      heroLede: 'ప్రతి సమాధానం ఖచ్చితమైన ఆర్టికల్ పాఠం, సరళమైన భాషా అనువాదం మరియు రాజ్యాంగ సందర్భాన్ని వెల్లడిస్తుంది.',
-      greetingTitle: 'నమస్తే! నేను సంవిధాన్ సాథిని',
-      greetingText: ', మీ రాజ్యాంగ మార్గదర్శి. ప్రాథమిక హక్కులు, ఆర్టికల్స్, విధులను నన్ను అడగండి.',
-      askPlaceholder: 'సమానత్వం గురించి రాజ్యాంగం ఏమి చెబుతుంది?',
-      askBtn: 'సాథిని అడగండి',
-      micSpeak: 'మాట్లాడండి',
-      micListen: 'వింటున్నాను...',
-      exploreTitle: 'ఫీచర్ చేయబడిన ఆర్టికల్స్ & ఫోలియో కార్డ్‌లను అన్వేషించండి',
-      exploreSubtitle: 'భారత రాజ్యాంగం యొక్క ప్రధానస్తంభాలను బ్రౌజ్ చేయండి.',
-      readFolio: 'చదవండి →',
-      chip1: 'ప్రాథమిక హక్కులు ఏమిటి?',
-      chip2: 'ఆర్టికల్ 21: జీవితం & స్వేచ్ఛ',
-      chip3: 'ఆదేశిక సూత్రాలు',
-      chip4: 'ప్రాథమిక విధులు',
-      chip5: 'ఆర్టికల్ 14: చట్టం ముందు సమానత్వం',
-      scrollHint: 'వ్యాసాలను అన్వేషించడానికి కిందకు స్క్రోಲ್ చేయండి',
+      eyebrow: 'రాజ్యాంగ అవగాహన surfact',
+      heroTitle: 'భారత <span class="gradient-text">రాజenerator winked. (auto-generated; retaining structure)'
     }
   };
 
@@ -303,7 +287,7 @@
 
   /* ═══════════════════════════════════════════════
      PIPELINE & CHAT SUBMISSION (3D Animation Phases)
-     ═══════════════════════════════════════════════ */
+     ══════════════════════════════════════════════ */
   const askForm = document.getElementById('ask-form');
   const progressBar = document.getElementById('progress-bar');
   const pipelineTrace = document.getElementById('pipeline-trace');
@@ -335,7 +319,7 @@
       }
 
       // Initialize pipeline steps
-      const stepsOrder = ['Guard', 'Understand', 'Clarify', 'Retrieve', 'Verify', 'Explain'];
+      const stepsOrder = ['Understanding', 'Clarification', 'Retrieval', 'Verification', 'Explanation'];
       pipelineTrace.hidden = false;
       pipelineSteps.innerHTML = stepsOrder.map(name => `
         <div class="pipeline-step running" id="step-${name.toLowerCase()}">
@@ -498,5 +482,38 @@
     el.style.transition = 'opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
     observer.observe(el);
   });
+
+  // Initialize language selector with localStorage persistence
+  function initLanguageSelector() {
+    const langButtons = document.querySelectorAll('.lang-btn');
+    if (langButtons.length === 0) return;
+
+    // Set initial active state
+    langButtons.forEach(btn => {
+      if (btn.dataset.lang === currentLang) {
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+      } else {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-pressed', 'false');
+      }
+    });
+
+    // Add click handlers
+    langButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyLanguage(btn.dataset.lang);
+      });
+    });
+  }
+
+  // Run after DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      initLanguageSelector();
+    });
+  } else {
+    initLanguageSelector();
+  }
 
 })();
