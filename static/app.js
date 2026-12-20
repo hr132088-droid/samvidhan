@@ -2,1145 +2,501 @@
   'use strict';
 
   /* ═══════════════════════════════════════════════
-     CONSTANTS
-     ═══════════════════════════════════════════════ */
-  const DEFAULT_DISCLAIMER =
-    'This is for general constitutional awareness only and is not legal advice. For legal matters, consult a qualified advocate.';
-
-  /* ═══════════════════════════════════════════════
-     MULTILINGUAL SUPPORT
+     MULTILINGUAL & THEME SUPPORT
      ═══════════════════════════════════════════════ */
   const i18nCodes = ['en', 'hi', 'kn', 'ta', 'te'];
+  const themes = ['dark', 'light', 'navy', 'emerald'];
+  const themeLabels = {
+    dark: 'Midnight Gold',
+    light: 'Parchment',
+    navy: 'Royal Navy',
+    emerald: 'Heritage Emerald'
+  };
 
-  const i18n = {
-    codes: i18nCodes,
-    // Current language from localStorage or default to 'en'
-    lang: (() => {
-      const saved = localStorage.getItem('ss-lang');
-      return i18nCodes.includes(saved) ? saved : 'en';
-    })(),
-    // Translations for UI elements
-    translations: {
-      en: {
-        langLabel: 'Language',
-        selectorAria: 'Select language',
-        skipLink: 'Skip to main content',
-        hearMore: 'Hear more',
-        copy: 'Copy',
-        save: 'Save',
-        askPlaceholder: 'Ask about the Constitution...',
-        charLimit: ' / 1000',
-        charWarn: 'Warning',
-        charLimit1000: ' / 1000',
-        loading: 'Loading...',
-        error: 'Error',
-        retry: 'Retry',
-        skipToMain: 'Skip to main content',
-        greetingIntro: 'Welcome to Samvidhan Saathi',
-        greetingSubtitle: "I'm your constitutional assistant. I can help you explore Articles, understand fundamental rights, and learn about the Constitution of India.",
-        greetingChip1: 'What is Article 14?',
-        greetingChip2: 'Tell me about Article 21',
-        greetingChip3: 'What are my fundamental duties?',
-        greetingChip4: 'Explain Article 32',
-        greetingChip5: 'What does Article 19 cover?',
-        listenLabel: 'Listen',
-        stopLabel: 'Stop',
-        micListen: 'Listening...',
-        micSpeak: 'Speak',
-        theme: 'Theme',
-        mood: 'Mood',
-        skipLinkAria: 'Skip to main content',
-        bookmarkSaved: 'Saved',
-        bookmarkThis: 'Bookmark this Article',
-      },
-      hi: {
-        langLabel: 'भाषा',
-        selectorAria: 'भाषा चुनें',
-        skipLink: 'मुख्य सामग्री पर जाएं',
-        hearMore: 'और जानें',
-        copy: 'कॉपी करें',
-        save: 'सहेजें',
-        askPlaceholder: 'संविधान के बारे में पूछें...',
-        charLimit: ' / 1000',
-        charWarn: 'चेतावनी',
-        charLimit1000: ' / 1000',
-        loading: 'लोड हो रहा है...',
-        error: 'त्रुटि',
-        retry: 'पुनः प्रयास करें',
-        skipToMain: 'मुख्य सामग्री पर जाएं',
-        greetingIntro: 'संविधान साथी में आपका स्वागत है',
-        greetingSubtitle: 'मैं आपका संवैधानिक सहायक हूँ। मैं लेखों को खोजने, मौलिक अधिकारों को समझने और भारत के संविधान के बारे में जानने में आपकी मदद कर सकता हूँ।',
-        greetingChip1: 'अनुच्छेद 14 क्या है?',
-        greetingChip2: 'अनुच्छेद 21 के बारे में बताएं',
-        greetingChip3: 'मेरे मौलिक कर्तव्य क्या हैं?',
-        greetingChip4: 'अनुच्छेद 32 समझाएं',
-        greetingChip5: 'अनुच्छेद 19 क्या शामिल करता है?',
-        listenLabel: 'सुनें',
-        stopLabel: 'बंद करें',
-        micListen: 'सुन रहा हूँ...',
-        micSpeak: 'बोलें',
-        theme: 'थीम',
-        mood: 'मनोदशा',
-        skipLinkAria: 'मुख्य सामग्री पर जाएं',
-        bookmarkSaved: 'सहेजा गया',
-        bookmarkThis: 'इस लेख को बुकमार्क करें',
-      },
-      kn: {
-        langLabel: 'ಭಾಷೆ',
-        selectorAria: 'ಭಾಷೆಯನ್ನು ಆಯ್ಕೆ ಮಾಡಿ',
-        skipLink: 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗು',
-        hearMore: 'ಹೆಚ್ಚು ತಿಳಿಯಿರಿ',
-        copy: 'ಕಾಪಿ ಮಾಡಿ',
-        save: 'ಉಳಿಸಿ',
-        askPlaceholder: 'ಸಂವಿಧಾನದ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಕೇಳಿ...',
-        charLimit: ' / 1000',
-        charWarn: 'ಎಚ್ಚರಿಕೆ',
-        charLimit1000: ' / 1000',
-        loading: 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
-        error: 'ದೋಷ',
-        retry: 'ಮತ್ತೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ',
-        skipToMain: 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗು',
-        greetingIntro: 'ಸಂವಿಧಾನ ಸಾಥಿಗೆ ಸ್ವಾಗತ',
-        greetingSubtitle: 'ನಾನು ನಿಮ್ಮ ಸಂವಿಧಾನ ಸಹಾಯಕ. ನಾನು ಲೇಖಗಳನ್ನು ಅನ್ವೇಷಿಸಲು, ಮೂಲಭೂತ ಹಕ್ಕುಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ಮತ್ತು ಭಾರತದ ಸಂವಿధానದ ಬಗ್ಗೆ ತಿಳಿಯಲು ಸಹಾಯ ಮಾಡಬಲ್ಲೆ.',
-        greetingChip1: 'ಲೇಖ 14 ಏನು?',
-        greetingChip2: 'ಲೇಖ 21 ಬಗ್ಗೆ ಹೇಳಿ',
-        greetingChip3: 'ನನ್ನ ಮೂಲಭೂತ ಕರ್ತವ್ಯಗಳು ಯಾವುವು?',
-        greetingChip4: 'ಲೇಖ 32 ವಿವರಿಸಿ',
-        greetingChip5: 'ಲೇಖ 19 ಏನು ಒಳಗೊಳ್ಳುತ್ತದೆ?',
-        listenLabel: 'ಕೇಳು',
-        stopLabel: 'ನಿಲ್ಲಿಸಿ',
-        micListen: 'ಕೇಳುತ್ತಿದೆ...',
-        micSpeak: 'ಮಾತನಾಡು',
-        theme: 'ಥೀಮ್',
-        mood: 'ಮೂಡ್',
-        skipLinkAria: 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗು',
-        bookmarkSaved: 'ಉಳಿಸಲಾಗಿದೆ',
-        bookmarkThis: 'ಈ ಲೇಖನವನ್ನು ಬುಕ್‌ಮಾರ್ಕ್ ಮಾಡಿ',
-      },
-      ta: {
-        langLabel: 'மொழி',
-        selectorAria: 'மொழியைத் தேர்ந்தெடுக்கவும்',
-        skipLink: 'முதன்மை உள்ளடக்கத்திற்குச் செல்க',
-        hearMore: 'மேலும் அறிக',
-        copy: 'நகலெடுக்கவும்',
-        save: 'சேமிக்க',
-        askPlaceholder: 'அரசியலமைப்பு பற்றி கேளுங்கள்...',
-        charLimit: ' / 1000',
-        charWarn: 'எச்சரிக்கை',
-        charLimit1000: ' / 1000',
-        loading: 'ஏற்றுகிறது...',
-        error: 'பிழை',
-        retry: 'மீண்டும் முயற்சி செய்யவும்',
-        skipToMain: 'முதன்மை உள்ளடக்கத்திற்குச் செல்க',
-        greetingIntro: 'அரசியலமைப்பு தோழனுக்கு உங்களை வரவேற்கிறோம்',
-        greetingSubtitle: 'நான் உங்கள் அரசியலமைப்பு உதவியாளர். கட்டுரைகளை ஆராயவும், அடிப்படை உரிமைகளைப் புரிந்துகொள்ளவும், இந்திய அரசியலமைப்பைப் பற்றி அறியவும் நான் உங்களுக்கு உதவ முடியும்.',
-        greetingChip1: 'கட்டுரை 14 என்றால் என்ன?',
-        greetingChip2: 'கட்டுரை 21 பற்றி கூறுங்கள்',
-        greetingChip3: 'எனது அடிப்படை கடமைகள் என்ன?',
-        greetingChip4: 'கட்டுரை 32 விளக்குங்கள்',
-        greetingChip5: 'கட்டுரை 19 எதை உள்ளடக்கியது?',
-        listenLabel: 'கேட்க',
-        stopLabel: 'நிறுத்த',
-        micListen: 'கேட்கிறது...',
-        micSpeak: 'பேச',
-        theme: 'தீம்',
-        mood: 'மூட்',
-        skipLinkAria: 'முதன்மை உள்ளடக்கத்திற்குச் செல்க',
-        bookmarkSaved: 'சேமிக்கப்பட்டது',
-        bookmarkThis: 'இந்த கட்டுரையை புக்மார்க் செய்யவும்',
-      },
-      te: {
-        langLabel: 'భాష',
-        selectorAria: 'భాషను ఎంచుకోండి',
-        skipLink: 'ప్రధాన విషయానికి వెళ్ళు',
-        hearMore: 'మరింత తెలుసుకోండి',
-        copy: 'కాపీ చేయండి',
-        save: 'సేవ్ చేయండి',
-        askPlaceholder: 'రాజ్యాంగం గురించి ప్రశ్న అడగండి...',
-        charLimit: ' / 1000',
-        charWarn: 'హెచ్చరిక',
-        charLimit1000: ' / 1000',
-        loading: 'లోడ్ అవుతోంది...',
-        error: 'లోపం',
-        retry: 'మళ్ళీ ప్రయత్నించండి',
-        skipToMain: 'ప్రధాన విషయానికి వెళ్ళు',
-        greetingIntro: 'రాజ్యాంగ సాథీకి స్వాగతం',
-        greetingSubtitle: 'నేను మీ రాజ్యాంగ సహాయకుడిని. వ్యాసాలను అన్వేషించడానికి, ప్రాథమిక హక్కులను అర్థం చేసుకోవడానికి మరియు భారత రాజ్యాంగం గురించి తెలుసుకోవడానికి నేను మీకు సహాయం చేయగలను.',
-        greetingChip1: 'ఆర్టికల్ 14 అంటే ఏమిటి?',
-        greetingChip2: 'ఆర్టికల్ 21 గురించి చెప్పండి',
-        greetingChip3: 'నా ప్రాథమిక విధులు ఏమిటి?',
-        greetingChip4: 'ఆర్టికల్ 32 వివరించండి',
-        greetingChip5: 'ఆర్టికల్ 19 దేనిని కవర్ చేస్తుంది?',
-        listenLabel: 'వినండి',
-        stopLabel: 'ఆపండి',
-        micListen: 'వింటున్నాను...',
-        micSpeak: 'మాట్లాడండి',
-        theme: 'తీమ్',
-        mood: 'మూడ్',
-        skipLinkAria: 'ప్రధాన విషయానికి వెళ్ళు',
-        bookmarkSaved: 'సేవ్ చేయబడింది',
-        bookmarkThis: 'ఈ కథనాన్ని బుక్‌మార్క్ చేయండి',
-      },
+  const translations = {
+    en: {
+      eyebrow: 'Constitutional awareness assistant',
+      heroTitle: 'Ask the <span class="gradient-text">Constitution<br>of India</span> anything',
+      heroLede: 'Every answer reveals verbatim Article text, plain-language translation, and constitutional context.',
+      greetingTitle: 'Namaste! I am Samvidhan Saathi',
+      greetingText: ', your constitutional guide. Ask me about Fundamental Rights, Articles, Duties, or legal principles. I provide verbatim Article text and explanations.',
+      askPlaceholder: 'What does the Constitution say about equality?',
+      askBtn: 'Ask Saathi',
+      micSpeak: 'Speak',
+      micListen: 'Listening...',
+      exploreTitle: 'Explore Featured Articles & Folio Cards',
+      exploreSubtitle: 'Browse core pillars of the Constitution of India.',
+      readFolio: 'Read Folio →',
+      chip1: 'What are Fundamental Rights?',
+      chip2: 'Article 21: Life & Liberty',
+      chip3: 'Directive Principles of State Policy',
+      chip4: 'Fundamental Duties',
+      chip5: 'Article 14: Equality before Law',
+      scrollHint: 'Scroll to Explore Featured Articles & Folio Cards',
     },
-    
-    // Map language codes to speech synthesis locales
-    speechLangs: {
+    hi: {
+      eyebrow: 'संवैधानिक जागरूकता सहायक',
+      heroTitle: 'भारत के <span class="gradient-text">संविधान<br>से</span> कुछ भी पूछें',
+      heroLede: 'हर उत्तर सटीक अनुच्छेद पाठ, सरल भाषा में अनुवाद और संवैधानिक संदर्भ प्रकट करता है।',
+      greetingTitle: 'नमस्ते! मैं संविधान साथी हूँ',
+      greetingText: ', आपका संवैधानिक मार्गदर्शक। मुझसे मौलिक अधिकारों, अनुच्छेदों, कर्तव्यों या कानूनी सिद्धांतों के बारे में पूछें।',
+      askPlaceholder: 'संविधान समानता के बारे में क्या कहता है?',
+      askBtn: 'साथी से पूछें',
+      micSpeak: 'बोलें',
+      micListen: 'सुन रहा हूँ...',
+      exploreTitle: 'विशेष रुप से प्रदर्शित अनुच्छेद और फोलियो कार्ड देखें',
+      exploreSubtitle: 'भारत के संविधान के मूल स्तंभों को ब्राउज़ करें।',
+      readFolio: 'फोलियो पढ़ें →',
+      chip1: 'मौलिक अधिकार क्या हैं?',
+      chip2: 'अनुच्छेद 21: जीवन और स्वतंत्रता',
+      chip3: 'राज्य नीति के निर्देशक सिद्धांत',
+      chip4: 'मौलिक कर्तव्य',
+      chip5: 'अनुच्छेद 14: कानून के समक्ष समानता',
+      scrollHint: 'विशेष लेख देखने के लिए नीचे स्क्रॉल करें',
+    },
+    kn: {
+      eyebrow: 'ಸಂವಿಧಾನ ಜಾಗೃತಿ ಸಹಾಯಕ',
+      heroTitle: 'ಭಾರತದ <span class="gradient-text">ಸಂವಿಧಾನವನ್ನು<br>ಏನಾದರೂ</span> ಕೇಳಿ',
+      heroLede: 'ಪ್ರತಿ ಉತ್ತರೂ ನಿಖರವಾದ ವಿಧಿ ಪಠ್ಯ, ಸರಳ ಭಾಷೆಯ ಅನುವಾದ ಮತ್ತು ಸಾಂವಿಧಾನಿಕ ಸಂದರ್ಭವನ್ನು வெளிಪಡಿಸುತ್ತದೆ.',
+      greetingTitle: 'ನಮಸ್ತೆ! ನಾನು ಸಂವಿಧಾನ ಸಾಥಿ',
+      greetingText: ', ನಿಮ್ಮ ಸಾಂವಿಧಾನಿಕ ಮಾರ್ಗದರ್ಶಿ. ಮೂಲಭೂತ ಹಕ್ಕುಗಳು, ವಿಧಿಗಳು, ಕರ್ತವ್ಯಗಳ ಬಗ್ಗೆ ನನ್ನನ್ನು ಕೇಳಿ.',
+      askPlaceholder: 'ಸಂವಿಧಾನವು ಸಮಾನತೆಯ ಬಗ್ಗೆ ಏನು ಹೇಳುತ್ತದೆ?',
+      askBtn: 'ಸಾಥಿಯನ್ನು ಕೇಳಿ',
+      micSpeak: 'ಮಾತನಾಡಿ',
+      micListen: 'ಕೇಳುತ್ತಿದೆ...',
+      exploreTitle: 'ಪ್ರಮುಖ ವಿಧಿಗಳು ಮತ್ತು ಫೋಲಿಯೋ ಕಾರ್ಡ್‌ಗಳನ್ನು ಅನ್ವೇಷಿಸಿ',
+      exploreSubtitle: 'ಭಾರತದ ಸಂವಿಧಾನದ ಪ್ರಮುಖ ಸ್ತಂಭಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ.',
+      readFolio: 'ಫೋಲಿಯೋ ಓದಿ →',
+      chip1: 'ಮೂಲಭೂತ ಹಕ್ಕುಗಳು ಯಾವುವು?',
+      chip2: 'ವಿಧಿ 21: ಜೀವ ಮತ್ತು ಸ್ವಾತಂತ್ರ್ಯ',
+      chip3: 'ರಾಜ್ಯ ನೀತಿಯ ನಿರ್ದೇಶಕ ತತ್ವಗಳು',
+      chip4: 'ಮೂಲಭೂತ ಕರ್ತವ್ಯಗಳು',
+      chip5: 'ವಿಧಿ 14: ಕಾನೂನಿನ ಮುಂದೆ ಸಮಾನತೆ',
+      scrollHint: 'ಲೇಖನಗಳನ್ನು ಅನ್ವೇಷಿಸಲು ಕೆಳಗೆ ಸ್ಕ್ರೋಲ್ ಮಾಡಿ',
+    },
+    ta: {
+      eyebrow: 'அரசியலமைப்பு விழிப்புணர்வு உதவியாளர்',
+      heroTitle: 'இந்தியாவின் <span class="gradient-text">அரசியலமைப்பிடம்<br>எதையும்</span> கேளுங்கள்',
+      heroLede: 'ஒவ்வொரு பதிலும் துல்லியமான கட்டுரை உரை, எளிய மொழிபெயர்ப்பு மற்றும் அரசியலமைப்பு சூழலை வெளிப்படுத்துகிறது.',
+      greetingTitle: 'வணக்கம்! நான் சம்விதான் சாதி',
+      greetingText: ', உங்கள் அரசியலமைப்பு வழிகாட்டி. அடிப்படை உரிமைகள், கட்டுரைகள், கடமைகள் பற்றி என்னிடம் கேளுங்கள்.',
+      askPlaceholder: 'சமத்துவம் பற்றி அரசியல் சட்டம் என்ன சொல்கிறது?',
+      askBtn: 'சாதியிடம் கேளுங்கள்',
+      micSpeak: 'பேசுக',
+      micListen: 'கேட்கிறது...',
+      exploreTitle: 'சிறப்பு கட்டுரைகள் & போலியோ அட்டைகளை ஆராயுங்கள்',
+      exploreSubtitle: 'இந்திய அரசியலமைப்பின் முக்கிய தூண்களை உலவவும்.',
+      readFolio: 'போலியோ படிக்க →',
+      chip1: 'அடிப்படை உரிமைகள் யாவை?',
+      chip2: 'கட்டுரை 21: வாழ்க்கை & சுதந்திரம்',
+      chip3: 'அரசு கொள்கை வழிகாட்டுதல்கள்',
+      chip4: 'அடிப்படை கடமைகள்',
+      chip5: 'கட்டுரை 14: சட்டத்தின் முன் சமத்துவம்',
+      scrollHint: 'கட்டுரைகளை ஆராய கீழே உருட்டவும்',
+    },
+    te: {
+      eyebrow: 'రాజ్యాంగ అవగాహన సహాయకుడు',
+      heroTitle: 'భారత <span class="gradient-text">రాజ్యాంగాన్ని<br>ఏమిਟైనా</span> అడగండి',
+      heroLede: 'ప్రతి సమాధానం ఖచ్చితమైన ఆర్టికల్ పాఠం, సరళమైన భాషా అనువాదం మరియు రాజ్యాంగ సందర్భాన్ని వెల్లడిస్తుంది.',
+      greetingTitle: 'నమస్తే! నేను సంవిధాన్ సాథిని',
+      greetingText: ', మీ రాజ్యాంగ మార్గదర్శి. ప్రాథమిక హక్కులు, ఆర్టికల్స్, విధులను నన్ను అడగండి.',
+      askPlaceholder: 'సమానత్వం గురించి రాజ్యాంగం ఏమి చెబుతుంది?',
+      askBtn: 'సాథిని అడగండి',
+      micSpeak: 'మాట్లాడండి',
+      micListen: 'వింటున్నాను...',
+      exploreTitle: 'ఫీచర్ చేయబడిన ఆర్టికల్స్ & ఫోలియో కార్డ్‌లను అన్వేషించండి',
+      exploreSubtitle: 'భారత రాజ్యాంగం యొక్క ప్రధానస్తంభాలను బ్రౌజ్ చేయండి.',
+      readFolio: 'చదవండి →',
+      chip1: 'ప్రాథమిక హక్కులు ఏమిటి?',
+      chip2: 'ఆర్టికల్ 21: జీవితం & స్వేచ్ఛ',
+      chip3: 'ఆదేశిక సూత్రాలు',
+      chip4: 'ప్రాథమిక విధులు',
+      chip5: 'ఆర్టికల్ 14: చట్టం ముందు సమానత్వం',
+      scrollHint: 'వ్యాసాలను అన్వేషించడానికి కిందకు స్క్రోಲ್ చేయండి',
+    }
+  };
+
+  let currentLang = localStorage.getItem('ss-lang') || 'en';
+  let currentTheme = localStorage.getItem('ss-theme') || 'dark';
+
+  // Apply theme & lang on load
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  const themeLabelEl = document.getElementById('theme-label');
+  if (themeLabelEl) themeLabelEl.textContent = themeLabels[currentTheme] || 'Theme Cycle';
+
+  function applyLanguage(lang) {
+    currentLang = lang;
+    localStorage.setItem('ss-lang', lang);
+    const t = translations[lang] || translations.en;
+
+    const eyebrow = document.getElementById('text-eyebrow');
+    if (eyebrow) eyebrow.textContent = t.eyebrow;
+
+    const heroTitle = document.getElementById('hero-title');
+    if (heroTitle) heroTitle.innerHTML = t.heroTitle;
+
+    const heroLede = document.getElementById('text-lede');
+    if (heroLede) heroLede.textContent = t.heroLede;
+
+    const greetingTitle = document.getElementById('greeting-title');
+    if (greetingTitle) greetingTitle.textContent = t.greetingTitle;
+
+    const askInput = document.getElementById('ask-input');
+    if (askInput) askInput.placeholder = t.askPlaceholder;
+
+    const askBtnText = document.getElementById('ask-btn-text');
+    if (askBtnText) askBtnText.textContent = t.askBtn;
+
+    const micLabel = document.getElementById('mic-label');
+    if (micLabel) micLabel.textContent = t.micSpeak;
+
+    const exploreTitle = document.getElementById('explore-title');
+    if (exploreTitle) exploreTitle.textContent = t.exploreTitle;
+
+    const exploreSubtitle = document.getElementById('explore-subtitle');
+    if (exploreSubtitle) exploreSubtitle.textContent = t.exploreSubtitle;
+
+    const scrollHintText = document.getElementById('scroll-hint-text');
+    if (scrollHintText) scrollHintText.textContent = t.scrollHint;
+
+    // Update chips
+    const chips = document.querySelectorAll('.chip');
+    if (chips.length >= 5) {
+      chips[0].textContent = t.chip1;
+      chips[1].textContent = t.chip2;
+      chips[2].textContent = t.chip3;
+      chips[3].textContent = t.chip4;
+      chips[4].textContent = t.chip5;
+    }
+
+    // Update lang buttons active state
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      if (btn.dataset.lang === lang) {
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+      } else {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-pressed', 'false');
+      }
+    });
+  }
+
+  applyLanguage(currentLang);
+
+  // Language buttons event listener
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyLanguage(btn.dataset.lang);
+    });
+  });
+
+  // Theme Cycle button
+  const themeCycleBtn = document.getElementById('theme-cycle-btn');
+  if (themeCycleBtn) {
+    themeCycleBtn.addEventListener('click', () => {
+      const idx = themes.indexOf(currentTheme);
+      const nextTheme = themes[(idx + 1) % themes.length];
+      currentTheme = nextTheme;
+      localStorage.setItem('ss-theme', nextTheme);
+      document.documentElement.setAttribute('data-theme', nextTheme);
+      if (themeLabelEl) themeLabelEl.textContent = themeLabels[nextTheme];
+    });
+  }
+
+  /* ═══════════════════════════════════════════════
+     TEXTAREA CHARACTER COUNT & AUTOSIZE
+     ═══════════════════════════════════════════════ */
+  const askInput = document.getElementById('ask-input');
+  const charCount = document.getElementById('char-count');
+  if (askInput && charCount) {
+    const updateCount = () => {
+      const len = askInput.value.length;
+      charCount.textContent = `${len} / 1000`;
+    };
+    askInput.addEventListener('input', updateCount);
+    updateCount();
+  }
+
+  // Starter chips click handler
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      if (askInput) {
+        askInput.value = chip.textContent;
+        askInput.dispatchEvent(new Event('input'));
+        askInput.focus();
+      }
+    });
+  });
+
+  /* ═══════════════════════════════════════════════
+     SPEECH RECOGNITION (Working Mic Button)
+     ═══════════════════════════════════════════════ */
+  const micBtn = document.getElementById('mic-btn');
+  let recognition = null;
+  let isListening = false;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition && micBtn) {
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    const langMap = {
       en: 'en-IN',
       hi: 'hi-IN',
       kn: 'kn-IN',
       ta: 'ta-IN',
-      te: 'te-IN',
-    },
-
-    /** Get translation for current or specified language */
-    t(key) {
-      const translations = this.translations[this.lang];
-      return translations ? translations[key] : key;
-    },
-
-    /** Set language, persist to localStorage, update DOM */
-    setLang(langCode) {
-      if (!this.codes.includes(langCode)) return false;
-      this.lang = langCode;
-      localStorage.setItem('ss-lang', langCode);
-      this.updateUI();
-      return true;
-    },
-
-    /** Update DOM text attributes based on current language */
-    updateUI() {
-      // Update all elements with data-i18n attributes
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        el.textContent = this.t(key);
-      });
-
-      // Update placeholder text on textarea
-      if (textarea && textarea.getAttribute('data-i18n-placeholder')) {
-        textarea.setAttribute('placeholder', this.t('askPlaceholder'));
-      }
-
-      // Update speech locale
-      this.updateSpeechLocale();
-
-      // Update document dir if needed
-      html.setAttribute('data-lang', this.lang);
-    },
-
-    /** Update speechSynthesis language based on current lang */
-    updateSpeechLocale() {
-      if ('speechSynthesis' in window) {
-        // Set the default speech language for future utterances
-        const voices = window.speechSynthesis.getVoices();
-        // Try to find a voice matching the language, otherwise set lang on utterances
-        const lang = this.speechLangs[this.lang];
-        if (voices.length > 0) {
-          // Filter voices by language prefix
-          const matchingVoice = voices.find(v => v.lang && v.lang.startsWith(this.lang));
-          // Update mic button aria labels
-          if (micBtn) {
-            if (this.lang === 'en') {
-              micBtn.setAttribute('aria-label', this.t('micListen'));
-            } else {
-              micBtn.setAttribute('aria-label', this.t('micSpeak'));
-            }
-          }
-        }
-      }
-    },
-
-    /** Initialize language selector UI */
-    initSelector() {
-      const langButtons = document.querySelectorAll('.lang-btn');
-      langButtons.forEach(btn => {
-        const isActive = btn.dataset.lang === this.lang;
-        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-        btn.setAttribute('aria-current', isActive ? 'true' : 'false');
-        btn.addEventListener('click', () => {
-          const langCode = btn.dataset.lang;
-          i18n.setLang(langCode);
-          langButtons.forEach(b => {
-            b.setAttribute('aria-pressed', 'false');
-            b.setAttribute('aria-current', 'false');
-          });
-          btn.setAttribute('aria-pressed', 'true');
-          btn.setAttribute('aria-current', 'true');
-        });
-      });
-    },
-  };
-
-  const STEP_ICONS = {
-    Guard: `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944z" clip-rule="evenodd"/></svg>`,
-    Understand: `<svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 9a2 2 0 114 0 2 2 0 01-4 0z"/><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a4 4 0 00-3.446 6.032l-1.261 1.26a1 1 0 101.414 1.415l1.261-1.261A4 4 0 1011 5z" clip-rule="evenodd"/></svg>`,
-    Clarify: `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>`,
-    Retrieve: `<svg viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"/></svg>`,
-    Verify: `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>`,
-    Explain: `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/></svg>`,
-  };
-
-  /* ═══════════════════════════════════════════════
-     DOM REFS
-     ═══════════════════════════════════════════════ */
-  const $ = (sel) => document.querySelector(sel);
-  const form = $('#ask-form');
-  const textarea = $('#ask-input');
-  // Set initial placeholder with i18n
-  if (textarea) {
-    textarea.setAttribute('data-i18n-placeholder', 'true');
-    textarea.setAttribute('placeholder', i18n.t('askPlaceholder'));
-  }
-  const askBtn = $('#ask-btn');
-  const charCount = $('#char-count');
-  const progressBar = $('#progress-bar');
-  const pipelineSection = $('#pipeline-section');
-  const pipelineTrack = $('#pipeline-track');
-  const resultMount = $('#result-mount');
-  const themeBtn = $('#theme-btn');
-  const micBtn = $('#mic-btn');
-  const bgCanvas = $('#bg-canvas');
-  const announcer = $('#announcer');
-  const html = document.documentElement;
-  // Add skip link if not present
-  if (!$('#skip-link')) {
-    const skipLink = document.createElement('a');
-    skipLink.href = '#main-content';
-    skipLink.id = 'skip-link';
-    skipLink.className = 'skip-link';
-    skipLink.setAttribute('data-i18n', 'skipLink');
-    skipLink.style.position = 'absolute';
-    skipLink.style.top = '-100px';
-    skipLink.style.left = '5px';
-    skipLink.style.background = 'var(--surface)';
-    skipLink.style.padding = '8px 12px';
-    skipLink.style.borderRadius = '4px';
-    skipLink.style.zIndex = '1000';
-    skipLink.style.transition = 'top 0.3s';
-    skipLink.textContent = i18n.t('skipLink');
-    document.body.insertBefore(skipLink, document.body.firstChild);
-    const style = document.createElement('style');
-    style.textContent = '.skip-link:focus { top: 5px; }';
-    document.head.appendChild(style);
-  }
-
-  /* Raking light on folio cards */
-  document.addEventListener('mousemove', (e) => {
-    document.querySelectorAll('.folio-card').forEach(card => {
-      const rect = card.getBoundingClientRect();
-      const mx = ((e.clientX - rect.left) / rect.width * 100).toFixed(1) + '%';
-      const my = ((e.clientY - rect.top) / rect.height * 100).toFixed(1) + '%';
-      card.style.setProperty('--mx', mx);
-      card.style.setProperty('--my', my);
-    });
-  });
-
-  /* ═══════════════════════════════════════════════
-     STATE
-     ═══════════════════════════════════════════════ */
-  const sessionId = crypto?.randomUUID?.() ?? String(Date.now());
-  let pendingClarification = null;
-  let inFlight = false;
-  let lastQuery = '';
-  let bookmarks = JSON.parse(localStorage.getItem('ss-bookmarks') || '[]');
-
-  const announce = (msg) => { if (announcer) announcer.textContent = msg; };
-
-  /* ═══════════════════════════════════════════════
-     THEME + MOOD
-     ═══════════════════════════════════════════════ */
-  const savedTheme = localStorage.getItem('ss-theme') || 'light';
-  const savedMood = localStorage.getItem('ss-mood') || 'manuscript';
-  html.setAttribute('data-theme', savedTheme);
-  html.setAttribute('data-mood', savedMood);
-
-  if (themeBtn) {
-    themeBtn.setAttribute('data-i18n', 'theme');
-    themeBtn.addEventListener('click', () => {
-      const dark = html.getAttribute('data-theme') === 'dark';
-      const next = dark ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      localStorage.setItem('ss-theme', next);
-    });
-  }
-
-  document.querySelectorAll('.mood-btn').forEach(btn => {
-    if (btn.dataset.mood === savedMood) btn.classList.add('active');
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      html.setAttribute('data-mood', btn.dataset.mood);
-      localStorage.setItem('ss-mood', btn.dataset.mood);
-    });
-  });
-
-  /* ═══════════════════════════════════════════════
-     CHARACTER COUNTER
-     ═══════════════════════════════════════════════ */
-  if (textarea && charCount) {
-    textarea.addEventListener('input', () => {
-      const n = textarea.value.length;
-      charCount.textContent = `${n} / 1000`;
-      charCount.className = 'char-count' + (n > 950 ? ' limit' : n > 800 ? ' warn' : '');
-    });
-  }
-
-  /* ═══════════════════════════════════════════════
-     PROGRESS BAR
-     ═══════════════════════════════════════════════ */
-  const startProgress = () => {
-    if (!progressBar) return;
-    progressBar.className = 'progress-bar loading';
-  };
-  const endProgress = () => {
-    if (!progressBar) return;
-    progressBar.className = 'progress-bar done';
-    setTimeout(() => { progressBar.className = 'progress-bar'; }, 700);
-  };
-
-  /* ═══════════════════════════════════════════════
-     PIPELINE RENDER
-     ═══════════════════════════════════════════════ */
-  const STEP_ORDER = ['Guard', 'Understand', 'Clarify', 'Retrieve', 'Verify', 'Explain'];
-
-  const renderPipeline = (steps) => {
-    if (!pipelineSection || !pipelineTrack) return;
-    pipelineSection.hidden = false;
-    pipelineTrack.innerHTML = '';
-
-    steps.forEach((step, i) => {
-      const li = document.createElement('li');
-      li.className = `pipeline-step ${step.status || 'skipped'}`;
-      li.style.animationDelay = `${i * 80}ms`;
-
-      const marker = document.createElement('div');
-      marker.className = 'step-marker';
-      if (step.status === 'done') {
-        marker.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>`;
-      } else if (step.status === 'stopped') {
-        marker.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>`;
-      } else if (step.status === 'running') {
-        marker.innerHTML = STEP_ICONS[step.name] || String(i + 1);
-      } else {
-        marker.textContent = String(i + 1);
-      }
-
-      const label = document.createElement('span');
-      label.className = 'step-label';
-      label.textContent = step.name;
-
-      const detail = document.createElement('span');
-      detail.className = 'step-detail';
-      detail.textContent = step.summary || '';
-
-      li.append(marker, label, detail);
-      pipelineTrack.append(li);
-    });
-  };
-
-  /* ═══════════════════════════════════════════════
-     AGENT REASONING TRACE PANEL
-     ═══════════════════════════════════════════════ */
-  const renderAgentTrace = (agentSteps) => {
-    if (!resultMount) return;
-
-    // Remove any existing trace so we always re-render fresh for new steps
-    const existing = $('#agent-trace');
-    if (existing) existing.remove();
-
-    const tracePanel = document.createElement('div');
-    tracePanel.id = 'agent-trace';
-    tracePanel.className = 'pipeline-section';
-    // Keep the panel visible whenever agent steps exist; toggle only hides the step list
-    tracePanel.hidden = false;
-    tracePanel.innerHTML = `
-      <div class="section-eyebrow">Agent Reasoning Trace</div>
-      <button class="ghost-btn toggle-trace-btn" style="margin-bottom: .75rem; padding: .25rem .5rem; font-size: .75rem;">
-        🧠 Hide Trace
-      </button>
-      <ol class="agent-steps" start="1" style="margin: 0; padding-left: 1.25rem;"></ol>
-    `;
-    resultMount.parentNode.insertBefore(tracePanel, resultMount);
-
-    const toggleBtn = tracePanel.querySelector('.toggle-trace-btn');
-    const stepsList = tracePanel.querySelector('.agent-steps');
-
-    let isOpen = true;
-    const toggleTrace = () => {
-      isOpen = !isOpen;
-      stepsList.style.display = isOpen ? 'block' : 'none';
-      toggleBtn.textContent = isOpen ? '🧠 Hide Trace' : '🧠 Show Trace';
+      te: 'te-IN'
     };
 
-    toggleBtn.addEventListener('click', toggleTrace);
-
-    // Close on esc
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        toggleTrace();
-      }
-    });
-
-    renderAgentSteps(stepsList, agentSteps);
-  };
-
-  const renderAgentSteps = (stepsList, agentSteps) => {
-    if (!stepsList || !agentSteps) return;
-    stepsList.innerHTML = '';
-
-    if (!agentSteps || agentSteps.length === 0) {
-      const li = document.createElement('li');
-      li.style.fontSize = '.75rem';
-      li.style.color = 'var(--text-muted)';
-      li.textContent = 'No agent steps recorded.';
-      stepsList.appendChild(li);
-      return;
-    }
-
-    agentSteps.forEach((s) => {
-      const li = document.createElement('li');
-      li.style.fontSize = '.75rem';
-      li.style.marginBottom = '.4rem';
-      li.style.color = 'var(--text)';
-
-      const toolName = s.tool.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-      li.innerHTML = `
-        <div style="font-weight: 600; color: var(--primary); margin-bottom: .2rem;">
-          Step ${s.step}: ${toolName}
-        </div>
-        <div style="font-size: .65rem; color: var(--text-muted); margin-bottom: .1rem;">
-          Latency: ${s.latency_ms}ms | Retry: ${s.retry}/${s.note ? 'yes' : 'no'}
-        </div>
-        <div style="font-size: .6rem; color: var(--text-muted);">
-          <span title="Input:">${JSON.stringify(s.input).substring(0, 80)}${JSON.stringify(s.input).length > 80 ? '…' : ''}</span>
-          <span style="margin-left: 1ch;">→</span>
-          <span title="Output:">${JSON.stringify(s.output).substring(0, 80)}${JSON.stringify(s.output).length > 80 ? '…' : ''}</span>
-        </div>
-        ${s.note ? `<div style="font-size: .55rem; color: var(--accent-dark); margin-top: .1rem; font-style: italic;">⚠ ${s.note}</div>` : ''}
-      `;
-      stepsList.appendChild(li);
-    });
-  };
-
-  /* ═══════════════════════════════════════════════
-     ELEMENT FACTORY
-     ═══════════════════════════════════════════════ */
-  const el = (tag, cls, text) => {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text != null) node.textContent = String(text);
-    return node;
-  };
-
-  /* ═══════════════════════════════════════════════
-     ARTICLE CARD RENDER
-     ═══════════════════════════════════════════════ */
-  const renderCard = (art, index) => {
-    const folio = el('div', 'folio');
-    folio.style.animationDelay = `${index * 150}ms`;
-
-    const card = el('div', 'folio-card');
-    // Raking light layer
-    card.insertAdjacentHTML('beforeend', '<div class="raking-light" aria-hidden="true"></div>');
-
-    const body = el('div', 'folio-body');
-
-    // Kicker
-    body.append(el('p', 'article-kicker', art.part || 'Constitution of India'));
-
-    // Title row
-    const titleRow = el('div', 'article-title-row');
-    titleRow.append(el('h3', 'article-name',
-      `Article ${art.article_no}${art.title ? ' · ' + art.title : ''}`
-    ));
-
-    // Action buttons
-    const actions = el('div', 'article-actions');
-
-    // Copy
-    const copyBtn = el('button', 'action-btn', '');
-    copyBtn.type = 'button';
-    copyBtn.title = 'Copy quote';
-    copyBtn.setAttribute('data-i18n', 'copy');
-    copyBtn.setAttribute('aria-label', i18n.t('copy'));
-    copyBtn.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"/><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"/></svg><span>Copy</span>`;
-    copyBtn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(art.quote || '');
-        copyBtn.classList.add('copied');
-        copyBtn.querySelector('span').textContent = 'Copied!';
-        setTimeout(() => {
-          copyBtn.classList.remove('copied');
-          copyBtn.querySelector('span').textContent = 'Copy';
-        }, 2000);
-        announce('Quote copied to clipboard.');
-      } catch { announce('Could not copy.'); }
-    });
-    actions.append(copyBtn);
-
-    // Bookmark
-    const bookmarkBtn = el('button', 'action-btn', '');
-    bookmarkBtn.type = 'button';
-    const isBookmarked = bookmarks.some(b => b.id === art.article_no);
-    bookmarkBtn.setAttribute('data-i18n', 'bookmark');
-    bookmarkBtn.setAttribute('aria-label', isBookmarked ? i18n.t('bookmarkSaved') : i18n.t('bookmarkThis'));
-    bookmarkBtn.title = isBookmarked ? i18n.t('bookmarkSaved') : i18n.t('bookmarkThis');
-    bookmarkBtn.innerHTML = `<svg viewBox="0 0 20 20" fill="${isBookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${isBookmarked ? 0 : 1.5}" aria-hidden="true"><path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z"/></svg><span>${isBookmarked ? 'Saved' : 'Save'}</span>`;
-    bookmarkBtn.addEventListener('click', () => {
-      const idx = bookmarks.findIndex(b => b.id === art.article_no);
-      if (idx === -1) {
-        bookmarks.push({ id: art.article_no, title: art.title || `Article ${art.article_no}`, query: lastQuery });
-        bookmarkBtn.querySelector('span').textContent = 'Saved';
-        bookmarkBtn.querySelector('svg').setAttribute('fill', 'currentColor');
-        bookmarkBtn.querySelector('svg').setAttribute('stroke-width', '0');
-      } else {
-        bookmarks.splice(idx, 1);
-        bookmarkBtn.querySelector('span').textContent = 'Save';
-        bookmarkBtn.querySelector('svg').setAttribute('fill', 'none');
-        bookmarkBtn.querySelector('svg').setAttribute('stroke-width', '1.5');
-      }
-      localStorage.setItem('ss-bookmarks', JSON.stringify(bookmarks));
-      renderBookmarksStrip();
-    });
-    actions.append(bookmarkBtn);
-
-    // Listen — sequential chunked speech with proper stop/reset
-    if ('speechSynthesis' in window) {
-      const listenBtn = el('button', 'action-btn', '');
-      listenBtn.type = 'button';
-      listenBtn.title = i18n.t('listenLabel');
-      listenBtn.setAttribute('aria-label', i18n.t('listenLabel'));
-      listenBtn.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd"/></svg><span>Listen</span>`;
-
-      let speaking = false;
-
-      const resetListen = () => {
-        speaking = false;
-        listenBtn.querySelector('span').textContent = 'Listen';
-        listenBtn.setAttribute('aria-pressed', 'false');
-      };
-
-      const speakSequential = (segments) => {
-        // Split into browser-safe chunks of ≤180 chars at word boundaries
-        const chunks = [];
-        segments.forEach(seg => {
-          if (!seg || !seg.trim()) return;
-          const words = seg.trim().split(/\s+/);
-          let current = '';
-          words.forEach(word => {
-            if ((current + ' ' + word).trim().length > 180) {
-              if (current.trim()) chunks.push(current.trim());
-              current = word;
-            } else {
-              current = current ? current + ' ' + word : word;
-            }
-          });
-          if (current.trim()) chunks.push(current.trim());
-        });
-
-        if (!chunks.length) { resetListen(); return; }
-
-        let idx = 0;
-        const speakNext = () => {
-          if (!speaking || idx >= chunks.length) { resetListen(); return; }
-          const utter = new SpeechSynthesisUtterance(chunks[idx]);
-          utter.lang = i18n.speechLangs[i18n.lang] || 'en-IN';
-          utter.rate = 0.95;
-          utter.pitch = 1.0;
-          utter.onend = () => { idx++; speakNext(); };
-          utter.onerror = (e) => {
-            // 'interrupted' fires when user stops — treat as normal stop
-            if (e.error !== 'interrupted') {
-              console.warn('Speech error:', e.error);
-            }
-            resetListen();
-          };
-          window.speechSynthesis.speak(utter);
-        };
-        speakNext();
-      };
-
-      listenBtn.addEventListener('click', () => {
-        if (speaking) {
-          window.speechSynthesis.cancel();
-          resetListen();
-          return;
-        }
-        speaking = true;
-        listenBtn.querySelector('span').textContent = 'Stop';
-        listenBtn.setAttribute('aria-pressed', 'true');
-
-        // Build what to say: title, then quote, then explanation if present
-        const segments = [
-          `Article ${art.article_no}.${art.title ? ' ' + art.title + '.' : ''}`,
-          'Official constitutional text.',
-          art.quote || '',
-        ];
-        if (art.explanation && !art.explanation.toLowerCase().includes('unavailable')) {
-          segments.push('Plain language explanation.');
-          segments.push(art.explanation);
-        }
-        segments.push(`Source: Article ${art.article_no}, ${art.part || 'Constitution of India'}.`);
-
-        speakSequential(segments);
-      });
-      actions.append(listenBtn);
-    }
-
-    titleRow.append(actions);
-    body.append(titleRow);
-
-    // Quote block
-    const quoteBlock = el('div', 'block block-quote');
-    quoteBlock.append(el('p', 'block-label', 'Quote — verbatim constitutional text'));
-    const quoteText = el('pre', 'quote-text', art.quote || '');
-    quoteBlock.append(quoteText);
-    body.append(quoteBlock);
-
-    // Explanation block
-    const explBlock = el('div', 'block block-explanation');
-    explBlock.append(el('p', 'block-label', 'AI-generated explanation'));
-    const explText = el('p',
-      'explanation-text' + (art.explanation ? '' : ' unavailable'),
-      art.explanation || 'Explanation unavailable — please read the quote above.'
-    );
-    explBlock.append(explText);
-    body.append(explBlock);
-
-    // Source stamp
-    const srcBlock = el('div', 'block block-source');
-    const stamp = el('div', 'source-stamp');
-    stamp.innerHTML = `<span class="stamp-article">Art. ${art.article_no}</span><span class="stamp-part">${art.part || 'Constitution'}</span>`;
-    const srcMeta = el('div', 'source-meta');
-    srcMeta.innerHTML = `<strong>${art.title ? art.title + ' · ' : ''}Article ${art.article_no}</strong><br>${art.part || ''}<br>${art.source || 'Constitution of India (SQLite)'}`;
-    srcBlock.append(stamp, srcMeta);
-    body.append(srcBlock);
-
-    card.append(body);
-    folio.append(card);
-    return folio;
-  };
-
-  /* ═══════════════════════════════════════════════
-     BOOKMARKS STRIP
-     ═══════════════════════════════════════════════ */
-  const renderBookmarksStrip = () => {
-    const existing = resultMount?.querySelector('.bookmarks-strip');
-    if (existing) existing.remove();
-    if (!bookmarks.length || !resultMount) return;
-
-    const strip = el('div', 'bookmarks-strip');
-    strip.setAttribute('aria-label', 'Saved Articles');
-    bookmarks.forEach(bm => {
-      const chip = el('button', 'bookmark-chip', `📌 Art. ${bm.id}`);
-      chip.type = 'button';
-      chip.title = bm.title;
-      chip.addEventListener('click', () => {
-        if (textarea) textarea.value = `What does Article ${bm.id} say?`;
-        submitQuery(`What does Article ${bm.id} say?`);
-      });
-      strip.append(chip);
-    });
-    resultMount.append(strip);
-  };
-
-  /* ═══════════════════════════════════════════════
-     RENDER RESPONSE
-     ═══════════════════════════════════════════════ */
-  const renderLoading = () => {
-    if (resultMount) {
-      resultMount.setAttribute('aria-busy', 'true');
-      resultMount.innerHTML = `
-        <div class="skeleton">
-          <div class="skeleton-card">
-            <div class="bar h-lg w-30"></div>
-            <div class="bar w-80"></div>
-            <div class="bar w-60"></div>
-            <div class="bar w-80"></div>
-          </div>
-          <div class="skeleton-card">
-            <div class="bar h-lg w-30"></div>
-            <div class="bar w-60"></div>
-            <div class="bar w-80"></div>
-          </div>
-        </div>`;
-    }
-
-    const skeletonSteps = STEP_ORDER.map(name => ({
-      name, status: 'skipped', summary: 'Waiting…'
-    }));
-    skeletonSteps[0].status = 'running';
-    skeletonSteps[0].summary = 'Checking query…';
-    renderPipeline(skeletonSteps);
-  };
-
-  const renderResponse = (data) => {
-    if (!resultMount) return;
-    resultMount.setAttribute('aria-busy', 'false');
-    resultMount.innerHTML = '';
-
-    renderPipeline(data.steps || []);
-
-    if (data.type === 'clarify') {
-      pendingClarification = lastQuery;
-      const notice = el('div', 'notice');
-      notice.append(
-        el('p', 'notice-title', 'One quick clarification'),
-        el('p', 'notice-body', data.message)
-      );
-      resultMount.append(notice);
-      if (textarea) textarea.focus();
-
-    } else if (data.type === 'refuse') {
-      const notice = el('div', 'notice danger');
-      notice.append(
-        el('p', 'notice-title', 'Outside scope'),
-        el('p', 'notice-body', data.message)
-      );
-      resultMount.append(notice);
-
-    } else if (data.type === 'insufficient') {
-      const notice = el('div', 'notice warn');
-      notice.append(
-        el('p', 'notice-title', 'Not enough evidence'),
-        el('p', 'notice-body', data.message)
-      );
-      // Diagnostic hint: if retrieval genuinely found nothing, point the
-      // user (and the operator) at the /health endpoint
-      const hint = el('p', 'notice-body');
-      hint.style.fontSize = '0.8125rem';
-      hint.style.color = 'var(--text-muted)';
-      fetch('/health').then(r => r.json()).then(h => {
-        if (h.sqlite_articles === 0) {
-          hint.textContent = `Index problem detected — SQLite database is empty (${h.sqlite_articles} articles). The pre-built db/ folder is missing on this server. Check /health for details.`;
-        } else {
-          hint.textContent = `Index is populated (SQLite: ${h.sqlite_articles} articles). Try rephrasing with more specific constitutional terms.`;
-        }
-      }).catch(() => {});
-      notice.append(hint);
-      resultMount.append(notice);
-
-    } else if (data.type === 'answer') {
-      if (data.message) resultMount.append(el('p', 'answer-intro', data.message));
-
-      const grid = el('div', 'articles-grid');
-      (data.articles || []).forEach((art, i) => grid.append(renderCard(art, i)));
-      resultMount.append(grid);
-
-      if (data.part_iii_note) {
-        resultMount.append(el('p', 'part-iii-note', data.part_iii_note));
-      }
-    }
-
-    // Render agent reasoning trace panel if agent_steps are present
-    if (data.agent_steps && data.agent_steps.length > 0) {
-      renderAgentTrace(data.agent_steps);
-    }
-
-    if (data.disclaimer) {
-      resultMount.append(el('p', 'disclaimer', data.disclaimer));
-    }
-
-    renderBookmarksStrip();
-    announce('Response ready.');
-  };
-
-  const renderError = (msg) => {
-    if (!resultMount) return;
-    resultMount.setAttribute('aria-busy', 'false');
-    const notice = el('div', 'notice danger');
-    const retryBtn = el('button', 'ghost-btn', 'Retry');
-    retryBtn.type = 'button';
-    retryBtn.addEventListener('click', () => submitQuery(lastQuery));
-    notice.append(
-      el('p', 'notice-title', 'Something went wrong'),
-      el('p', 'notice-body', msg || 'Server or network error. Please try again.'),
-      retryBtn
-    );
-    resultMount.innerHTML = '';
-    resultMount.append(notice);
-    resultMount.append(el('p', 'disclaimer', DEFAULT_DISCLAIMER));
-  };
-
-  /* ═══════════════════════════════════════════════
-     SUBMIT
-     ═══════════════════════════════════════════════ */
-  let reqSeq = 0;
-
-  const submitQuery = async (rawQuery) => {
-    const query = (rawQuery || '').trim();
-    if (!query || inFlight) return;
-
-    inFlight = true;
-    lastQuery = query;
-    const mySeq = ++reqSeq;
-
-    if (askBtn) askBtn.disabled = true;
-    html.setAttribute('data-state', 'loading');
-    startProgress();
-    renderLoading();
-
-    // Scroll results into view
-    document.getElementById('pipeline-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-    const payload = {
-      query,
-      session_id: sessionId,
-      pending_clarification: pendingClarification,
-      lang: i18n.lang,
-    };
-
-    try {
-      const res = await fetch('/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      if (mySeq !== reqSeq) return;
-      endProgress();
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        renderError(err.detail || `Request failed (${res.status}).`);
-        html.setAttribute('data-state', 'server_error');
+    micBtn.addEventListener('click', () => {
+      if (isListening) {
+        recognition.stop();
         return;
       }
 
-      const data = await res.json();
-      if (mySeq !== reqSeq) return;
-
-      if (data.type !== 'clarify') pendingClarification = null;
-
-      html.setAttribute('data-state', data.type === 'answer' ? 'answer' :
-        data.type === 'clarify' ? 'clarify' :
-          data.type === 'refuse' ? 'refuse' :
-            data.type === 'insufficient' ? 'insufficient' : 'idle');
-
-      renderResponse(data);
-
-    } catch {
-      if (mySeq !== reqSeq) return;
-      endProgress();
-      renderError('Network error — could not reach the server.');
-      html.setAttribute('data-state', 'server_error');
-    } finally {
-      if (mySeq === reqSeq) {
-        inFlight = false;
-        if (askBtn) askBtn.disabled = false;
+      recognition.lang = langMap[currentLang] || 'en-IN';
+      try {
+        recognition.start();
+      } catch (e) {
+        console.error('Speech recognition error:', e);
       }
-    }
-  };
+    });
+
+    recognition.onstart = () => {
+      isListening = true;
+      micBtn.classList.add('listening');
+      const micLabel = document.getElementById('mic-label');
+      if (micLabel) micLabel.textContent = translations[currentLang]?.micListen || 'Listening...';
+    };
+
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map(result => result[0])
+        .map(result => result.transcript)
+        .join('');
+      if (askInput) {
+        askInput.value = transcript;
+        askInput.dispatchEvent(new Event('input'));
+      }
+    };
+
+    recognition.onerror = (event) => {
+      console.warn('Speech recognition error:', event.error);
+      stopListening();
+    };
+
+    recognition.onend = () => {
+      stopListening();
+    };
+  } else if (micBtn) {
+    micBtn.title = 'Speech recognition not supported in this browser';
+    micBtn.style.opacity = '0.5';
+  }
+
+  function stopListening() {
+    isListening = false;
+    if (micBtn) micBtn.classList.remove('listening');
+    const micLabel = document.getElementById('mic-label');
+    if (micLabel) micLabel.textContent = translations[currentLang]?.micSpeak || 'Speak';
+  }
 
   /* ═══════════════════════════════════════════════
-     FORM EVENTS
+     PIPELINE & CHAT SUBMISSION (3D Animation Phases)
      ═══════════════════════════════════════════════ */
-  if (form) {
-    form.addEventListener('submit', (e) => {
+  const askForm = document.getElementById('ask-form');
+  const progressBar = document.getElementById('progress-bar');
+  const pipelineTrace = document.getElementById('pipeline-trace');
+  const pipelineSteps = document.getElementById('pipeline-steps');
+  const answerContainer = document.getElementById('answer-container');
+  const bookGraphic = document.querySelector('.constitution-book-3d-graphic');
+
+  if (askForm) {
+    askForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      submitQuery(textarea?.value);
-    });
-  }
+      const query = askInput.value.trim();
+      if (!query) return;
 
-  if (textarea) {
-    textarea.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        submitQuery(textarea.value);
+      // Phase A: Query Launch (tilt book open effect)
+      if (bookGraphic) {
+        bookGraphic.style.transform = 'rotateX(0deg) rotateY(-28deg) scale(1.05)';
+        bookGraphic.style.boxShadow = '25px 40px 60px rgba(212,175,55,0.3)';
       }
-    });
-  }
 
-  document.querySelectorAll('.chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      if (textarea) textarea.value = chip.textContent || '';
-      submitQuery(chip.textContent);
-    });
-  });
+      // Smooth scroll to results
+      const resultsSection = document.getElementById('results-section');
+      if (resultsSection) {
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
 
-  /* ═══════════════════════════════════════════════
-     VOICE INPUT
-     ═══════════════════════════════════════════════ */
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (micBtn) {
-    micBtn.setAttribute('data-i18n', 'mic');
-    if (!SpeechRec || !textarea) {
-      micBtn.hidden = true;
-    } else {
-      const rec = new SpeechRec();
-      rec.lang = i18n.speechLangs[i18n.lang] || 'en-IN';
-      rec.interimResults = true;
-      rec.continuous = false;
-      let listening = false;
+      // Start progress bar
+      if (progressBar) {
+        progressBar.className = 'progress-bar loading';
+      }
 
-      micBtn.addEventListener('click', () => {
-        if (listening) { rec.stop(); return; }
-        if (textarea.value.trim() &&
-          !window.confirm('Replace existing text with voice input?')) return;
-        listening = true;
-        micBtn.classList.add('listening');
-        micBtn.setAttribute('aria-pressed', 'true');
-        micBtn.querySelector('span').textContent = i18n.t('micListen');
-        rec.start();
-      });
-
-      rec.addEventListener('result', (e) => {
-        const t = Array.from(e.results).map(r => r[0].transcript).join(' ');
-        textarea.value = t;
-        // Fire input event to update char counter
-        textarea.dispatchEvent(new Event('input'));
-      });
-
-      const stopMic = () => {
-        listening = false;
-        micBtn.classList.remove('listening');
-        micBtn.setAttribute('aria-pressed', 'false');
-        micBtn.querySelector('span').textContent = i18n.t('micSpeak');
-      };
-      rec.addEventListener('end', stopMic);
-      rec.addEventListener('error', stopMic);
-    }
-  }
-
-  /* ═══════════════════════════════════════════════
-     INIT — render saved bookmarks on load
-     ═══════════════════════════════════════════════ */
-  renderBookmarksStrip();
-  i18n.initSelector();
-  renderExploreArticles();
-
-  /* ═══════════════════════════════════════════════
-     PROACTIVE GREETING ON PAGE LOAD
-     ═══════════════════════════════════════════════ */
-  const greetingShown = localStorage.getItem('ss-greetingShown');
-  if (!greetingShown) {
-    // Show greeting after a brief delay
-    setTimeout(() => {
-      if (!textarea || inFlight) return;
-      const greetingContainer = document.createElement('div');
-      greetingContainer.className = 'greeting-banner';
-      greetingContainer.innerHTML = `
-        <div class="greeting-content">
-          <div class="greeting-intro">${i18n.t('greetingIntro')}</div>
-          <div class="greeting-subtitle">${i18n.t('greetingSubtitle')}</div>
-          <div class="greeting-chips">
-            ${i18n.t('greetingChip1')}
-            ${i18n.t('greetingChip2')}
-            ${i18n.t('greetingChip3')}
-            ${i18n.t('greetingChip4')}
-            ${i18n.t('greetingChip5')}
+      // Initialize pipeline steps
+      const stepsOrder = ['Guard', 'Understand', 'Clarify', 'Retrieve', 'Verify', 'Explain'];
+      pipelineTrace.hidden = false;
+      pipelineSteps.innerHTML = stepsOrder.map(name => `
+        <div class="pipeline-step running" id="step-${name.toLowerCase()}">
+          <div class="pipeline-step-header">
+            <span>${name}</span>
+            <span class="pipeline-step-status">Running...</span>
           </div>
         </div>
+      `).join('');
+
+      answerContainer.innerHTML = `
+        <div class="answer-banner">
+          <h2>Analyzing Constitution...</h2>
+          <p>Running multi-step pipeline for: "${escapeHtml(query)}"</p>
+        </div>
       `;
-      // Insert before explore articles or at top of resultMount
-      const exploreContainer = $('#explore-articles');
-      if (exploreContainer && exploreContainer.parentNode) {
-        exploreContainer.parentNode.insertBefore(greetingContainer, exploreContainer);
-      } else if (resultMount && resultMount.parentNode) {
-        resultMount.parentNode.insertBefore(greetingContainer, resultMount);
-      }
-      // Mark greeting as shown
-      localStorage.setItem('ss-greetingShown', 'true');
-    }, 500);
-  }
 
-  /* ═══════════════════════════════════════════════
-     TRANSLATE ON LANGUAGE SWITCH
-     ═══════════════════════════════════════════════ */
-  // Re-initialize i18n after language change updates all UI text
-  const originalSetLang = i18n.setLang;
-  i18n.setLang = function(langCode) {
-    const result = originalSetLang.call(this, langCode);
-    // Re-apply greeting if it was shown before language switch
-    if (result) {
-      // The greeting banner text will update automatically via data-i18n
-      // But we need to re-insert with new language
-      const existing = document.querySelector('.greeting-banner');
-      if (existing) {
-        existing.remove();
-        // Re-show greeting with new language
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: query, lang: currentLang })
+        });
+
+        const data = await response.json();
+
+        // Complete progress bar
+        if (progressBar) {
+          progressBar.className = 'progress-bar done';
+        }
+
+        // Update pipeline steps from backend data
+        if (data.steps) {
+          data.steps.forEach(st => {
+            const el = document.getElementById(`step-${st.name.toLowerCase()}`);
+            if (el) {
+              el.className = `pipeline-step ${st.status}`;
+              const statusSpan = el.querySelector('.pipeline-step-status');
+              if (statusSpan) statusSpan.textContent = st.status.toUpperCase();
+            }
+          });
+        }
+
+        // Phase C: Answer Cards Unfold (3D folio page opening)
+        renderAnswers(data);
+
+      } catch (err) {
+        console.error('Chat error:', err);
+        if (progressBar) progressBar.className = 'progress-bar done';
+        answerContainer.innerHTML = `
+          <div class="answer-banner">
+            <h2>Connection Error</h2>
+            <p>Could not reach Samvidhan Saathi backend. Please check your network.</p>
+          </div>
+        `;
+      } finally {
+        // Phase D: Idle Reset (settle book smoothly)
         setTimeout(() => {
-          if (!textarea || inFlight) return;
-          const greetingContainer = document.createElement('div');
-          greetingContainer.className = 'greeting-banner';
-          greetingContainer.innerHTML = `
-            <div class="greeting-content">
-              <div class="greeting-intro">${i18n.t('greetingIntro')}</div>
-              <div class="greeting-subtitle">${i18n.t('greetingSubtitle')}</div>
-              <div class="greeting-chips">
-                ${i18n.t('greetingChip1')}
-                ${i18n.t('greetingChip2')}
-                ${i18n.t('greetingChip3')}
-                ${i18n.t('greetingChip4')}
-                ${i18n.t('greetingChip5')}
-              </div>
-            </div>
-          `;
-          const exploreContainer = $('#explore-articles');
-          if (exploreContainer && exploreContainer.parentNode) {
-            exploreContainer.parentNode.insertBefore(greetingContainer, exploreContainer);
-          } else if (resultMount && resultMount.parentNode) {
-            resultMount.parentNode.insertBefore(greetingContainer, resultMount);
+          if (bookGraphic) {
+            bookGraphic.style.transform = 'rotateX(12deg) rotateY(-18deg) rotateZ(3deg)';
+            bookGraphic.style.boxShadow = '20px 30px 50px rgba(0,0,0,0.6)';
           }
-        }, 100);
+        }, 1200);
       }
-    }
-    return result;
-  };
-
-  /* ═══════════════════════════════════════════════
-     EXPLORE ARTICLES — hardcoded key Articles
-     ═══════════════════════════════════════════════ */
-  function renderExploreArticles() {
-    const container = $('#explore-articles');
-    if (!container) return;
-
-    const exploreData = [
-      {
-        article_no: '14',
-        title: 'Equality before law',
-        quote: 'The State shall not deny to any person equality before the law or the equal protection of the laws within the territory of India.',
-        explanation: 'Article 14 guarantees equality before law and equal protection of laws to all persons. It prohibits arbitrary discrimination and ensures that similarly situated persons are treated alike.',
-        part: 'Part III — Fundamental Rights',
-        source: 'Constitution of India'
-      },
-      {
-        article_no: '19',
-        title: 'Protection of certain rights regarding freedom of speech, etc.',
-        quote: 'All citizens shall have the right to freedom of speech and expression; to assemble peaceably and without arms; to form associations or unions; to move freely throughout the territory of India; to reside and settle in any part of the territory of India; and to practise any profession, or to carry on any occupation, trade or business.',
-        explanation: 'Article 19 guarantees six fundamental freedoms to citizens: speech and expression, assembly, association, movement, residence, and profession. These freedoms are subject to reasonable restrictions.',
-        part: 'Part III — Fundamental Rights',
-        source: 'Constitution of India'
-      },
-      {
-        article_no: '21',
-        title: 'Protection of life and personal liberty',
-        quote: 'No person shall be deprived of his life or personal liberty except according to procedure established by law.',
-        explanation: 'Article 21 is the heart of fundamental rights. It protects life and personal liberty from arbitrary state action. The Supreme Court has expanded this to include right to privacy, dignity, health, education, shelter, and a clean environment.',
-        part: 'Part III — Fundamental Rights',
-        source: 'Constitution of India'
-      },
-      {
-        article_no: '32',
-        title: 'Remedies for enforcement of rights conferred by this Part',
-        quote: 'The right to move the Supreme Court by appropriate proceedings for the enforcement of the rights conferred by this Part is guaranteed. The Supreme Court shall have power to issue directions or orders or writs, including writs in the nature of habeas corpus, mandamus, prohibition, quo warranto and certiorari, whichever may be appropriate, for the enforcement of any of the rights conferred by this Part.',
-        explanation: 'Article 32 is the "heart and soul" of the Constitution (Dr. Ambedkar). It provides the right to constitutional remedies — citizens can directly approach the Supreme Court to enforce their fundamental rights through writs.',
-        part: 'Part III — Fundamental Rights',
-        source: 'Constitution of India'
-      },
-      {
-        article_no: '51A',
-        title: 'Fundamental Duties',
-        quote: 'It shall be the duty of every citizen of India — (a) to abide by the Constitution and respect its ideals and institutions, the National Flag and the National Anthem; (b) to cherish and follow the noble ideals which inspired our national struggle for freedom; (c) to uphold and protect the sovereignty, unity and integrity of India; ...',
-        explanation: 'Article 51A lists 11 fundamental duties of citizens, added by the 42nd Amendment (1976) and 86th Amendment (2002). These are moral obligations — not legally enforceable but guide civic responsibility.',
-        part: 'Part IVA — Fundamental Duties',
-        source: 'Constitution of India'
-      }
-    ];
-
-    exploreData.forEach((art, i) => {
-      const folio = renderCard(art, i);
-      container.append(folio);
     });
   }
+
+  function renderAnswers(data) {
+    if (data.type === 'refuse' || data.type === 'out_of_domain' || data.type === 'insufficient') {
+      answerContainer.innerHTML = `
+        <div class="answer-banner">
+          <h2>Notice</h2>
+          <p>${escapeHtml(data.message)}</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (data.articles && data.articles.length > 0) {
+      let html = `
+        <div class="answer-banner">
+          <h2>Constitution Analysis Complete</h2>
+          <p>${escapeHtml(data.message)}</p>
+          ${data.part_iii_note ? `<p style="font-size:0.85rem; color:var(--gold-primary); margin-top:0.5rem;">${escapeHtml(data.part_iii_note)}</p>` : ''}
+        </div>
+      `;
+
+      data.articles.forEach((art, idx) => {
+        const delay = idx * 0.08;
+        html += `
+          <article class="article-card-result" style="animation-delay: ${delay}s">
+            <div class="article-header">
+              <h3>Article ${escapeHtml(art.article_no)} — ${escapeHtml(art.title)}</h3>
+              <span class="article-part">${escapeHtml(art.part)}</span>
+            </div>
+            <div class="quote-box">
+              "${escapeHtml(art.quote)}"
+            </div>
+            ${art.explanation ? `<div class="explanation-box"><strong>Plain-Language Explanation:</strong> ${escapeHtml(art.explanation)}</div>` : ''}
+            <div class="article-actions">
+              <button class="ghost-btn copy-btn" type="button" data-quote="${escapeHtml(art.quote)}">Copy Quote</button>
+              <button class="ghost-btn listen-btn" type="button" data-text="Article ${escapeHtml(art.article_no)}. ${escapeHtml(art.explanation || art.quote)}">Listen</button>
+            </div>
+          </article>
+        `;
+      });
+
+      answerContainer.innerHTML = html;
+
+      // Wire copy & speech synthesis buttons
+      document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          navigator.clipboard.writeText(btn.dataset.quote);
+          const orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => btn.textContent = orig, 1500);
+        });
+      });
+
+      document.querySelectorAll('.listen-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(btn.dataset.text);
+            window.speechSynthesis.speak(utterance);
+          }
+        });
+      });
+
+    } else {
+      answerContainer.innerHTML = `
+        <div class="answer-banner">
+          <h2>No Direct Articles Found</h2>
+          <p>${escapeHtml(data.message || 'No matching constitutional provisions found.')}</p>
+        </div>
+      `;
+    }
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  /* ═══════════════════════════════════════════════
+     INTERSECTION OBSERVER FOR SCROLL TRANSITIONS
+     ═══════════════════════════════════════════════ */
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.style.opacity = '1';
+        entry.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.constitution-card, .welcome-greeting-banner, .question-card-container').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(25px)';
+    el.style.transition = 'opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
+    observer.observe(el);
+  });
 
 })();
