@@ -136,6 +136,19 @@ def index() -> FileResponse:
     return FileResponse(str(index_path))
 
 
+def _build_top_summary(articles: list[dict[str, Any]], default_msg: str) -> str:
+    """Guarantee a non-empty plain-language summary alongside retrieved articles."""
+    for art in articles:
+        expl = (art.get("explanation") or "").strip()
+        if expl and expl != FALLBACK_EXPLANATION:
+            return expl
+    if articles:
+        top = articles[0]
+        label = top.get("title") or f"Article {top.get('article_no', '')}"
+        return f"Article {top.get('article_no', '')} ({label}) is the most relevant provision found. Open Deep Dive below to read the verbatim constitutional text."
+    return default_msg
+
+
 @app.post("/chat")
 def chat(req: ChatRequest) -> dict[str, Any]:
     try:
@@ -235,10 +248,12 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         }
 
     articles = _cards_to_articles(result)
+    msg = f"Found {len(articles)} relevant provision(s) in the Constitution of India."
 
     return {
         "type": "answer",
-        "message": f"Found {len(articles)} relevant provision(s) in the Constitution of India.",
+        "message": msg,
+        "summary": _build_top_summary(articles, msg),
         "disclaimer": result.get("disclaimer", DISCLAIMER),
         "part_iii_note": result.get("part_iii_note"),
         "articles": articles,

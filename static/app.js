@@ -352,7 +352,9 @@
       scrollTicking = true;
       window.requestAnimationFrame(() => {
         const y = Math.min(window.scrollY || 0, 1400);
-        ambientWaves.style.transform = `translate3d(0, ${-(y * 0.08).toFixed(1)}px, 0)`;
+        const tilt = (y * 0.0025).toFixed(2);
+        const scale = (1 + y * 0.00004).toFixed(4);
+        ambientWaves.style.transform = `perspective(1200px) translate3d(0, ${-(y * 0.08).toFixed(1)}px, 0) rotateX(${tilt}deg) scale(${scale})`;
         scrollTicking = false;
       });
     },
@@ -622,10 +624,18 @@
     statusBanner.innerHTML = "";
     folioList.innerHTML = "";
 
-    if (data.message || data.part_iii_note) {
+    if (data.summary || data.message || data.part_iii_note) {
       const banner = document.createElement("div");
       banner.className = "status-banner";
-      if (data.message) {
+      if (data.summary) {
+        const label = document.createElement("div");
+        label.className = "folio-explanation-label";
+        label.textContent = t("explanation_label");
+        const sumP = document.createElement("p");
+        sumP.className = "folio-explanation";
+        sumP.textContent = data.summary;
+        banner.append(label, sumP);
+      } else if (data.message) {
         const strong = document.createElement("strong");
         strong.textContent = data.message;
         banner.appendChild(strong);

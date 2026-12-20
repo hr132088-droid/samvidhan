@@ -87,3 +87,25 @@ def test_chat_clarify_refuse_insufficient_and_llm_failure(monkeypatch):
 
     r_empty = client.post("/chat", json={"query": "   ", "session_id": "ui-empty"})
     assert r_empty.status_code == 400
+
+
+def test_chat_returns_non_empty_summary_for_all_languages(monkeypatch):
+    seen_langs = []
+
+    def fake_explain(q, arts, **kw):
+        lang = kw.get("lang", "en")
+        seen_langs.append(lang)
+        return {a["article_id"]: f"Summary in {lang}" for a in arts}
+
+    monkeypatch.setattr("app.pipeline.generate_explanations", fake_explain)
+
+    for lang in ("en", "hi", "kn", "ta", "te"):
+        res = client.post(
+            "/chat",
+            json={"query": "What does Article 14 say?", "session_id": f"ui-lang-{lang}", "lang": lang},
+        )
+        assert res.status_code == 200
+        data = res.json()
+        assert data["type"] == "answer"
+        assert isinstance(data.get("summary"), str) and data["summary"].strip()
+        assert lang in seen_langs
