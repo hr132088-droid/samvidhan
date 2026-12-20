@@ -551,31 +551,100 @@
     }
   });
 
-  // ── TTS Helper ───────────────────────────────────────────────────────────
+  // ── TTS Helper (Native SpeechSynthesis + Backend gTTS Fallback) ──────────
+  let activeAudio = null;
+  let activeAudioUrl = null;
+
+  function findNativeVoice(locale) {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const target = (locale || "en-IN").toLowerCase();
+    const base = target.split("-")[0];
+    return (
+      voices.find((v) => (v.lang || "").toLowerCase() === target) ||
+      voices.find((v) => (v.lang || "").toLowerCase().startsWith(base)) ||
+      null
+    );
+  }
+
   function stopSpeech() {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+    if (activeAudio) {
+      try {
+        activeAudio.pause();
+        activeAudio.src = "";
+      } catch {
+        // ignore
+      }
+      activeAudio = null;
+    }
+    if (activeAudioUrl) {
+      URL.revokeObjectURL(activeAudioUrl);
+      activeAudioUrl = null;
+    }
     if (activeSpeech) {
+      activeSpeech.disabled = false;
       activeSpeech.textContent = t("listen");
       activeSpeech = null;
     }
   }
 
-  function toggleSpeech(text, btn) {
-    if (!("speechSynthesis" in window)) return;
+  async function toggleSpeech(text, btn) {
     if (activeSpeech === btn) {
       stopSpeech();
       return;
     }
     stopSpeech();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = SPEECH_LOCALES[currentLang] || "en-IN";
-    utter.onend = () => stopSpeech();
-    utter.onerror = () => stopSpeech();
+
+    const locale = SPEECH_LOCALES[currentLang] || "en-IN";
+    const nativeVoice = findNativeVoice(locale);
+
+    // Use native browser voice if available for this exact language
+    if (nativeVoice) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.voice = nativeVoice;
+      utter.lang = nativeVoice.lang || locale;
+      utter.onend = () => stopSpeech();
+      utter.onerror = () => stopSpeech();
+      activeSpeech = btn;
+      btn.textContent = t("stop");
+      window.speechSynthesis.speak(utter);
+      return;
+    }
+
+    // Fallback to backend gTTS endpoint (MP3 streamed in memory)
     activeSpeech = btn;
-    btn.textContent = t("stop");
-    window.speechSynthesis.speak(utter);
+    btn.disabled = true;
+    btn.textContent = "…";
+    try {
+      const resp = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: (text || "").slice(0, 1500),
+          lang: currentLang,
+        }),
+      });
+      if (!resp.ok) {
+        throw new Error(`TTS error (${resp.status})`);
+      }
+      const blob = await resp.blob();
+      // Bail if user stopped/switched while fetching
+      if (activeSpeech !== btn) return;
+
+      activeAudioUrl = URL.createObjectURL(blob);
+      activeAudio = new Audio(activeAudioUrl);
+      activeAudio.onended = () => stopSpeech();
+      activeAudio.onerror = () => stopSpeech();
+      btn.disabled = false;
+      btn.textContent = t("stop");
+      await activeAudio.play();
+    } catch (err) {
+      showError(err.message || "Audio playback unavailable.");
+      stopSpeech();
+    }
   }
 
   // ── Render Pipeline Stages ───────────────────────────────────────────────

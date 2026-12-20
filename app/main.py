@@ -10,6 +10,7 @@ Memory strategy:
 """
 
 import gc
+import io
 import os
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -21,7 +22,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -43,6 +44,20 @@ class ChatRequest(BaseModel):
     session_id: str = "default"
     pending_clarification: str | None = None
     lang: str = "en"
+
+
+class TTSRequest(BaseModel):
+    text: str
+    lang: str = "en"
+
+
+TTS_LANG_MAP = {
+    "en": "en",
+    "hi": "hi",
+    "kn": "kn",
+    "ta": "ta",
+    "te": "te",
+}
 
 
 # ── Startup: verify the pre-built SQLite index (NO ingestion) ───────────
@@ -134,6 +149,30 @@ def index() -> FileResponse:
     if not index_path.exists():
         raise HTTPException(status_code=404, detail="Frontend not found.")
     return FileResponse(str(index_path))
+
+
+@app.post("/api/tts")
+def tts(req: TTSRequest) -> StreamingResponse:
+    text = (req.text or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Text is required.")
+    if len(text) > 1500:
+        text = text[:1500]
+    gtts_lang = TTS_LANG_MAP.get((req.lang or "en").strip().lower(), "en")
+    try:
+        from gtts import gTTS
+
+        buf = io.BytesIO()
+        gTTS(text=text, lang=gtts_lang).write_to_fp(buf)
+        buf.seek(0)
+        return StreamingResponse(
+            buf,
+            media_type="audio/mpeg",
+            headers={"Cache-Control": "no-store"},
+        )
+    except Exception as exc:
+        print(f"[TTS ERROR] lang={gtts_lang}: {exc}")
+        raise HTTPException(status_code=500, detail=f"TTS failed: {exc}") from exc
 
 
 def _build_top_summary(articles: list[dict[str, Any]], default_msg: str, lang: str = "en") -> str:

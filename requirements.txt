@@ -9,3 +9,4 @@ pdfminer.six
 tiktoken
 pytest
 openai
+gTTS
