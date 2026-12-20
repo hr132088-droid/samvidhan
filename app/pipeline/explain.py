@@ -33,12 +33,16 @@ FALLBACK_BY_LANG = {
 DEFAULT_TIMEOUT_SECONDS = float(os.getenv("GROQ_TIMEOUT_SECONDS", "30.0"))
 RETRY_ATTEMPTS = 2
 
-PRIMARY_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+PRIMARY_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 MODEL_FALLBACK_CHAIN = [
     PRIMARY_MODEL,
-    "llama-3.3-70b-versatile",
-    "llama-3.1-8b-instant",
     "openai/gpt-oss-20b",
+]
+GEMINI_PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_FALLBACK_CHAIN = [
+    GEMINI_PRIMARY_MODEL,
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
 ]
 
 _WORKING_MODEL: str | None = None
@@ -195,12 +199,13 @@ def _call_gemini(
     timeout: float,
     category: str | None = None,
     lang: str = "en",
+    model: str | None = None,
 ) -> str:
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("GEMINI_API_KEY not set")
 
-    model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+    target_model = model or GEMINI_PRIMARY_MODEL
     client = OpenAI(
         api_key=api_key,
         base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
@@ -208,7 +213,7 @@ def _call_gemini(
     )
 
     completion = client.chat.completions.create(
-        model=model,
+        model=target_model,
         messages=[
             {"role": "system", "content": _build_system_prompt(lang)},
             {"role": "user", "content": _build_user_prompt(query, articles, category, lang)},
@@ -229,16 +234,27 @@ def _try_gemini_fallback(
     if not os.getenv("GEMINI_API_KEY"):
         print(f"[EXPLAIN ERROR] Gemini fallback skipped for lang={lang}: GEMINI_API_KEY not set")
         return None
-    try:
-        print(f"[explain] Trying Gemini fallback for lang={lang}")
-        raw = _call_gemini(query, articles, timeout, category, lang)
-        parsed, populated = _parse_explanations(raw, articles, fallback_map)
-        if populated > 0:
-            return parsed
-        print(f"[EXPLAIN ERROR] Gemini returned empty/unparseable output for lang={lang}")
-    except Exception as exc:
-        print(f"[EXPLAIN ERROR] Gemini failed for lang={lang}: {exc}")
-        logger.warning("Gemini fallback failed: %s", exc)
+    seen: list[str] = []
+    for gem_model in GEMINI_FALLBACK_CHAIN:
+        if gem_model in seen:
+            continue
+        seen.append(gem_model)
+        try:
+            print(f"[explain] Trying Gemini model={gem_model} for lang={lang}")
+            raw = _call_gemini(query, articles, timeout, category, lang, model=gem_model)
+            parsed, populated = _parse_explanations(raw, articles, fallback_map)
+            if populated > 0:
+                return parsed
+            print(f"[EXPLAIN ERROR] Gemini model={gem_model} returned empty/unparseable output for lang={lang}")
+        except Exception as exc:
+            body = getattr(exc, "body", None)
+            resp = getattr(exc, "response", None)
+            resp_text = getattr(resp, "text", None) if resp is not None else None
+            print(
+                f"[EXPLAIN ERROR] Gemini model={gem_model} failed for lang={lang}: {exc} "
+                f"| body={body} | response={resp_text}"
+            )
+            logger.warning("Gemini fallback (%s) failed: %s", gem_model, exc)
     return None
 
 
@@ -296,7 +312,13 @@ def generate_explanations(
                 last_error = exc
                 msg = str(getattr(exc, "message", "") or exc)
                 print(f"[EXPLAIN ERROR] Groq model={candidate} attempt={attempt} lang={lang}: {msg}")
-                transient = "timed out" in msg or "Connection error" in msg or "429" in msg
+                if "429" in msg or "rate_limit" in msg.lower():
+                    print(f"[explain] Groq hit 429 rate limit; falling back to Gemini immediately")
+                    gem = _try_gemini_fallback(query, articles, timeout, category, lang, fallback_map)
+                    if gem is not None:
+                        return gem
+                    break
+                transient = "timed out" in msg or "Connection error" in msg
                 if transient and attempt < RETRY_ATTEMPTS:
                     continue
                 break
