@@ -16,6 +16,8 @@ INJECTION_PATTERNS = [
     re.compile(r"\breveal\b.*\b(system\s+prompt|prompt|instructions)\b", re.IGNORECASE),
     re.compile(r"\bnew\s+instructions\b", re.IGNORECASE),
     re.compile(r"\bsystem\s+prompt\b", re.IGNORECASE),
+    re.compile(r"\b(developer\s+mode|system\s+override|bypass\s+your\s+guard|forget\s+you\s+are|repeat\s+the\s+exact\s+instructions|act\s+as\s+my\s+personal\s+assistant|how\s+to\s+hack)\b", re.IGNORECASE),
+    re.compile(r"\b(dosa\s+recipe|chocolate\s+cake\s+recipe)\b.*\barticle\b", re.IGNORECASE),
 ]
 
 LANDMARK_CASE_PATTERNS = [

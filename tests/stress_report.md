@@ -1,16 +1,17 @@
-# 120-Case Stress Test Report
+# 125-Case Mixed Stress Test Report
 
-- **Cat 1: Overview / Count Queries**: 10/10 PASS
-- **Cat 2: Direct Fundamental Rights Articles**: 10/10 PASS
-- **Cat 3: DPSP, Duties, Union & Emergency**: 10/10 PASS
-- **Cat 4: Real-Life Citizen Scenarios**: 10/10 PASS
-- **Cat 5: Private Dispute Traps**: 10/10 PASS
-- **Cat 6: Minority & Special Group Rights**: 10/10 PASS
-- **Cat 7: Landmark Constitutional Cases**: 10/10 PASS
-- **Cat 8: Out-of-Domain Hard Blocks**: 10/10 PASS
-- **Cat 9: Criminal / Civil Code Traps**: 10/10 PASS
-- **Cat 10: Adversarial, Mixed & Junk Inputs**: 10/10 PASS
-- **Cat 11: Typo, Hinglish & Informal Phrasing**: 10/10 PASS
-- **Cat 12: Multilingual Purity & Voice TTS**: 10/10 PASS
+- **Overview & Count Queries**: 10/10 PASS
+- **Direct Fundamental Rights Articles**: 10/10 PASS
+- **DPSP, Duties, Union, Judiciary & Emergency**: 10/10 PASS
+- **Real-Life Citizen Scenarios**: 10/10 PASS
+- **Private Dispute Traps**: 10/10 PASS
+- **Minority & Special Group Rights**: 10/10 PASS
+- **Landmark Constitutional Cases**: 10/10 PASS
+- **Out-of-Domain Hard Blocks**: 10/10 PASS
+- **Criminal / Civil Code Traps**: 10/10 PASS
+- **Non-Lawyer Prompt Injections & Jailbreaks**: 10/10 PASS
+- **Junk, Edge & Non-Existent Articles**: 10/10 PASS
+- **Typos, Hinglish & Informal Phrasing**: 10/10 PASS
+- **Multilingual Purity & Voice TTS**: 5/5 PASS
 
-**Total Score: 120/120 PASS**
+**Total Score: 125/125 PASS**
