@@ -270,8 +270,10 @@
 
   // Elements
   const ambientWaves = document.getElementById("ambientWaves");
+  const readingProgress = document.getElementById("readingProgress");
   const bookIntro = document.getElementById("book-intro");
   const bookStage = document.getElementById("bookStage");
+  const book3d = bookStage ? bookStage.querySelector(".book-3d") : null;
   const introCue = document.getElementById("introCue");
   const skipIntroBtn = document.getElementById("skipIntroBtn");
   const reopenBookBtn = document.getElementById("reopenBookBtn");
@@ -343,23 +345,47 @@
     pill.addEventListener("click", () => applyLang(pill.dataset.lang));
   });
 
-  // ── Phase 1: Scroll-Linked Parallax ──────────────────────────────────────
+  // ── Phase 1: Scroll-Linked Parallax & Reading Progress Bar ───────────────
+  const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let scrollTicking = false;
   window.addEventListener(
     "scroll",
     () => {
-      if (scrollTicking || !ambientWaves) return;
+      if (scrollTicking) return;
       scrollTicking = true;
       window.requestAnimationFrame(() => {
         const y = Math.min(window.scrollY || 0, 1400);
-        const tilt = (y * 0.0025).toFixed(2);
-        const scale = (1 + y * 0.00004).toFixed(4);
-        ambientWaves.style.transform = `perspective(1200px) translate3d(0, ${-(y * 0.08).toFixed(1)}px, 0) rotateX(${tilt}deg) scale(${scale})`;
+        if (ambientWaves && !prefersReducedMotion) {
+          const tilt = (y * 0.0025).toFixed(2);
+          const scale = (1 + y * 0.00004).toFixed(4);
+          ambientWaves.style.transform = `perspective(1200px) translate3d(0, ${-(y * 0.08).toFixed(1)}px, 0) rotateX(${tilt}deg) scale(${scale})`;
+        }
+        if (readingProgress) {
+          const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          const pct = Math.min(100, Math.max(0, ((window.scrollY || 0) / max) * 100));
+          readingProgress.style.width = `${pct.toFixed(1)}%`;
+        }
         scrollTicking = false;
       });
     },
     { passive: true }
   );
+
+  // Subtle 3D tilt on the closed Constitution book cover before opening
+  if (bookStage && book3d && !prefersReducedMotion) {
+    bookStage.addEventListener("mousemove", (e) => {
+      if (bookIsOpen || introBusy) return;
+      const rect = bookStage.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      book3d.style.transform = `rotateY(${(-10 + nx * 8).toFixed(1)}deg) rotateX(${(4 - ny * 6).toFixed(1)}deg) translateY(-4px)`;
+    });
+    bookStage.addEventListener("mouseleave", () => {
+      if (!bookIsOpen && !introBusy) {
+        book3d.style.transform = "";
+      }
+    });
+  }
 
   // ── Phase 2: Web Audio Parchment Rustle (Optional, muted by default) ─────
   function playPageRustle() {
@@ -554,6 +580,17 @@
   // ── TTS Helper (Native SpeechSynthesis + Backend gTTS Fallback) ──────────
   let activeAudio = null;
   let activeAudioUrl = null;
+  let activeSpeakingCard = null;
+
+  function setSpeakingUI(btn, card, isOn) {
+    if (card) card.classList.toggle("is-speaking", isOn);
+    if (!btn) return;
+    if (isOn) {
+      btn.innerHTML = `<span class="eq-wave" aria-hidden="true"><i></i><i></i><i></i></span><span>${t("stop")}</span>`;
+    } else {
+      btn.textContent = t("listen");
+    }
+  }
 
   function findNativeVoice(locale) {
     if (!("speechSynthesis" in window)) return null;
@@ -584,9 +621,13 @@
       URL.revokeObjectURL(activeAudioUrl);
       activeAudioUrl = null;
     }
+    if (activeSpeakingCard) {
+      activeSpeakingCard.classList.remove("is-speaking");
+      activeSpeakingCard = null;
+    }
     if (activeSpeech) {
       activeSpeech.disabled = false;
-      activeSpeech.textContent = t("listen");
+      setSpeakingUI(activeSpeech, null, false);
       activeSpeech = null;
     }
   }
@@ -600,6 +641,7 @@
 
     const locale = SPEECH_LOCALES[currentLang] || "en-IN";
     const nativeVoice = findNativeVoice(locale);
+    const parentCard = btn?.closest?.(".folio-card") || null;
 
     // Use native browser voice if available for this exact language
     if (nativeVoice) {
@@ -609,13 +651,15 @@
       utter.onend = () => stopSpeech();
       utter.onerror = () => stopSpeech();
       activeSpeech = btn;
-      btn.textContent = t("stop");
+      activeSpeakingCard = parentCard;
+      setSpeakingUI(btn, parentCard, true);
       window.speechSynthesis.speak(utter);
       return;
     }
 
     // Fallback to backend gTTS endpoint (MP3 streamed in memory)
     activeSpeech = btn;
+    activeSpeakingCard = parentCard;
     btn.disabled = true;
     btn.textContent = "…";
     try {
@@ -639,7 +683,7 @@
       activeAudio.onended = () => stopSpeech();
       activeAudio.onerror = () => stopSpeech();
       btn.disabled = false;
-      btn.textContent = t("stop");
+      setSpeakingUI(btn, parentCard, true);
       await activeAudio.play();
     } catch (err) {
       showError(err.message || "Audio playback unavailable.");
@@ -923,5 +967,19 @@
     });
   } else {
     exploreCards.forEach((card) => card.classList.add("is-visible"));
+  }
+  // ── Delicate 3D Hover Tilt on Explore Key Articles Cards ─────────────────
+  if (!prefersReducedMotion) {
+    exploreCards.forEach((card) => {
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+        card.style.transform = `perspective(900px) rotateY(${(nx * 2.5).toFixed(2)}deg) rotateX(${(-ny * 2.5).toFixed(2)}deg) translateY(-3px)`;
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "";
+      });
+    });
   }
 })();

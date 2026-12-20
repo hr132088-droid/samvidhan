@@ -155,7 +155,9 @@
 }
 
 /* ── Base Reset ─────────────────────────────────────────────────────────── */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -176,7 +178,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-button, input, textarea, select {
+button,
+input,
+textarea,
+select {
   font-family: inherit;
   color: inherit;
 }
@@ -250,16 +255,33 @@ button, input, textarea, select {
 }
 
 @keyframes driftWaveA {
-  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-  100% { transform: translate3d(5vw, 3vh, 0) scale(1.08) rotate(4deg); }
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+
+  100% {
+    transform: translate3d(5vw, 3vh, 0) scale(1.08) rotate(4deg);
+  }
 }
+
 @keyframes driftWaveB {
-  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-  100% { transform: translate3d(-4vw, -4vh, 0) scale(1.06) rotate(-5deg); }
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+
+  100% {
+    transform: translate3d(-4vw, -4vh, 0) scale(1.06) rotate(-5deg);
+  }
 }
+
 @keyframes driftWaveC {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(3vw, -3vh, 0) scale(1.1); }
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  100% {
+    transform: translate3d(3vw, -3vh, 0) scale(1.1);
+  }
 }
 
 .mandala-corner {
@@ -285,8 +307,13 @@ button, input, textarea, select {
 }
 
 @keyframes slowSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ── Phase 2: Full-Screen Click-to-Open 3D Constitution Book Intro ──────── */
@@ -410,20 +437,24 @@ button, input, textarea, select {
   background: linear-gradient(90deg, transparent, var(--book-gold), transparent);
   opacity: 0.7;
 }
-.book-spine::before { top: 44px; }
-.book-spine::after { bottom: 44px; }
+
+.book-spine::before {
+  top: 44px;
+}
+
+.book-spine::after {
+  bottom: 44px;
+}
 
 /* Cream Parchment Page Block */
 .book-pages {
   position: absolute;
   inset: 7px 0 7px 14px;
   background:
-    repeating-linear-gradient(
-      90deg,
+    repeating-linear-gradient(90deg,
       #efe3c8 0px,
       #f8f1e2 2px,
-      #e5d6b6 3px
-    );
+      #e5d6b6 3px);
   border-radius: 2px 11px 11px 2px;
   box-shadow: inset -6px 0 14px rgba(80, 56, 24, 0.22);
   display: flex;
@@ -465,7 +496,9 @@ button, input, textarea, select {
 }
 
 @keyframes lightSweep {
-  to { transform: translateX(130%); }
+  to {
+    transform: translateX(130%);
+  }
 }
 
 .inner-page-eyebrow {
@@ -506,13 +539,11 @@ button, input, textarea, select {
   border-radius: 6px 14px 14px 6px;
   background:
     radial-gradient(circle at 28% 22%, rgba(255, 226, 150, 0.12), transparent 52%),
-    repeating-linear-gradient(
-      45deg,
+    repeating-linear-gradient(45deg,
       rgba(255, 255, 255, 0.015) 0px,
       rgba(255, 255, 255, 0.015) 1px,
       transparent 1px,
-      transparent 4px
-    ),
+      transparent 4px),
     linear-gradient(155deg, var(--book-cover-1) 0%, var(--book-cover-2) 100%);
   border: 1px solid var(--book-rim);
   box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.52);
@@ -603,8 +634,17 @@ button, input, textarea, select {
 }
 
 @keyframes pulseCue {
-  0%, 100% { opacity: 0.68; transform: translateY(0); }
-  50% { opacity: 1; transform: translateY(-2px); }
+
+  0%,
+  100% {
+    opacity: 0.68;
+    transform: translateY(0);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
 }
 
 /* ── Main App Shell ─────────────────────────────────────────────────────── */
@@ -804,12 +844,10 @@ button, input, textarea, select {
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--accent-bright) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg,
+      transparent 0%,
+      var(--accent-bright) 50%,
+      transparent 100%);
   background-size: 200% 100%;
   opacity: 0;
   transition: opacity 0.25s ease;
@@ -821,8 +859,13 @@ button, input, textarea, select {
 }
 
 @keyframes goldShimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .ask-textarea {
@@ -897,9 +940,17 @@ button, input, textarea, select {
 }
 
 @keyframes micPulse {
-  0% { box-shadow: 0 0 0 0 var(--accent-glow); }
-  70% { box-shadow: 0 0 0 11px rgba(217, 178, 95, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(217, 178, 95, 0); }
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-glow);
+  }
+
+  70% {
+    box-shadow: 0 0 0 11px rgba(217, 178, 95, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 178, 95, 0);
+  }
 }
 
 .submit-btn {
@@ -1027,9 +1078,17 @@ button, input, textarea, select {
   background: var(--text-muted);
 }
 
-.stage-card.is-done .stage-dot { background: var(--status-done); }
-.stage-card.is-running .stage-dot { background: var(--status-run); }
-.stage-card.is-stopped .stage-dot { background: var(--status-stop); }
+.stage-card.is-done .stage-dot {
+  background: var(--status-done);
+}
+
+.stage-card.is-running .stage-dot {
+  background: var(--status-run);
+}
+
+.stage-card.is-stopped .stage-dot {
+  background: var(--status-stop);
+}
 
 .stage-name {
   font-size: 0.78rem;
@@ -1096,6 +1155,7 @@ button, input, textarea, select {
     opacity: 0;
     transform: rotateY(-14deg) translateY(14px);
   }
+
   to {
     opacity: 1;
     transform: rotateY(0deg) translateY(0);
@@ -1382,6 +1442,7 @@ button, input, textarea, select {
   .pipeline-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
   .explore-grid {
     grid-template-columns: 1fr;
   }
@@ -1391,19 +1452,24 @@ button, input, textarea, select {
   .app-shell {
     padding: 14px 14px 48px;
   }
+
   .site-header {
     padding: 12px 14px;
   }
+
   .header-controls {
     width: 100%;
     justify-content: flex-start;
   }
+
   .pipeline-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .folio-card {
     padding: 18px 16px;
   }
+
   .intro-top-actions {
     top: 14px;
     right: 14px;
@@ -1412,10 +1478,269 @@ button, input, textarea, select {
 
 /* ── Reduced Motion ─────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+You have full access to read,
+edit,
+run commands,
+test,
+commit,
+and push inside C:\Users\hr132\Downloads\samvidhan-saathi. ### Problem to Fix (Root Cause) The live app UI (3D book intro, themes, Deep Dive accordion, agentic badges) is deployed,
+BUT the **Plain-Language Explanation** section is STILL returning the hardcoded English fallback string: "Article X (...) is the most relevant provision found. Open Deep Dive below to read the verbatim constitutional text."
+
+This happens in ALL languages (EN, HI, KN, TA, TE). We must fix the LLM explanation pipeline so it ALWAYS generates a real,
+human-friendly plain-language summary in the selected language's native script instead of hitting the fallback.
+
+
+### Phase 1: Diagnose & Fix Backend Explanation Pipeline (`app/pipeline/explain.py`, `app/main.py`) 1. Inspect `app/pipeline/explain.py` and trace why the LLM call is failing or returning the fallback string: - Check the exact model names configured for Groq / Gemini (make sure no deprecated model IDs are causing silent 400/404 errors). - Check the environment variable names being read (e.g., `GROQ_API_KEY`, `GEMINI_API_KEY`) and make sure they aren't failing silently.
+ - Check JSON parsing / regex extraction logic: if the LLM returns plain text or slightly malformed markdown-wrapped JSON,
+extract the text safely instead of throwing an exception and triggering the English fallback. - Print the exact exception/response status to stdout (`print(f"[EXPLAIN ERROR] ...")`) whenever a provider fails so we can see it in Render Logs. 2. Enforce Native-Script Output for All 5 Languages: - Ensure `request.lang` is passed cleanly from `POST /chat` into `explain(...)`. - Map `LANG_NAMES= {
+  "en": "English", "hi": "Hindi", "kn": "Kannada", "ta": "Tamil", "te": "Telugu"
+}
+
+`. - Build a strict,
+concise prompt: given the retrieved article(s) and user question,
+write a warm,
+easy-to-understand plain-language explanation (2-4 short sentences + 2 simple bullet takeaways) strictly in ` {
+  LANG_NAME
+}
+
+` using its native script. Do NOT just tell the user to open Deep Dive. 3. Add a working multi-step fallback: - Try primary LLM (Groq) ->if it errors,
+times out,
+or returns empty ->immediately retry with Gemini ->only if BOTH fail should it return a fallback,
+and that fallback must still be translated into the selected language rather than hardcoded English. ### Phase 2: Verify Locally Before Pushing 1. Run `python -m pytest`. 2. Run a quick local Python script calling the explanation function directly for Article 14 and Article 21 in `en`,
+`hi`,
+and `kn` to confirm it outputs a real,
+simplified explanation (NOT the `"is the most relevant provision found" ` fallback string). 3. Run `node --check static/app.js`. ### Phase 3: Commit & Push - Commit all fixes cleanly with message: `fix: resolve LLM explanation fallback and enforce native-script summaries` - Push to `origin main`.
+
+/* ==========================================================================
+   Phase 1–4 Enhancements: Museum-Grade Book, Audio Waveform,
+   Reading Progress Bar, Connected Pipeline Stepper & Flourishes
+   ========================================================================== */
+
+/* Reading Progress Bar (top of viewport) */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  z-index: 10001;
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 100%);
+  box-shadow: 0 0 10px var(--accent-glow);
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+/* Phase 1: Ultra-Realistic 3D Book Spine, Ribbed Bands, Bottom Edges & Ribbon */
+.book-stage {
+  perspective: 1600px;
+}
+
+#book-intro.is-opening .book-3d {
+  transform: translateZ(40px) rotateY(0deg) rotateX(0deg) scale(1.12);
+}
+
+#book-intro.is-opening .book-cover {
+  transform: rotateY(-158deg);
+  transition: transform 0.86s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book-spine {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: stretch;
+  padding: 28px 0;
+}
+
+.book-spine::before,
+.book-spine::after {
+  display: none;
+}
+
+.spine-band {
+  display: block;
+  height: 5px;
+  margin: 0 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), var(--book-gold) 45%, rgba(255, 240, 190, 0.85) 55%, rgba(0, 0, 0, 0.35));
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.55),
+    0 -1px 2px rgba(255, 232, 170, 0.25);
+}
+
+.book-bottom-edges {
+  position: absolute;
+  left: 16px;
+  right: 8px;
+  bottom: -9px;
+  height: 10px;
+  border-radius: 0 0 6px 2px;
+  background: repeating-linear-gradient(
+    0deg,
+    #e9dcc0 0px,
+    #f7efe0 1px,
+    #dccba8 2px
+  );
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  z-index: 0;
+}
+
+.book-ribbon {
+  position: absolute;
+  bottom: -26px;
+  left: 52%;
+  width: 14px;
+  height: 30px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #7a1f2b 0%, #52121b 100%);
+  border-left: 1px solid rgba(232, 199, 117, 0.55);
+  border-right: 1px solid rgba(232, 199, 117, 0.55);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  z-index: 0;
+}
+
+/* Phase 2: Glowing Speaking Card + 3-Bar CSS Audio Waveform */
+.folio-card.is-speaking {
+  border-color: var(--accent-bright);
+  animation: speakingGlow 1.8s ease-in-out infinite;
+}
+
+@keyframes speakingGlow {
+  0%, 100% {
+    box-shadow: var(--shadow-md), 0 0 0 1px var(--accent-soft), 0 0 18px var(--accent-soft);
+  }
+  50% {
+    box-shadow: var(--shadow-md), 0 0 0 2px var(--accent-glow), 0 0 30px var(--accent-glow);
+  }
+}
+
+.eq-wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.eq-wave i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: eqBounce 0.85s ease-in-out infinite;
+}
+
+.eq-wave i:nth-child(2) { animation-delay: 0.18s; }
+.eq-wave i:nth-child(3) { animation-delay: 0.34s; }
+
+@keyframes eqBounce {
+  0%, 100% { height: 3px; }
+  50% { height: 11px; }
+}
+
+/* Phase 3: Explore Card 3D Hover Tilt */
+.explore-card {
+  will-change: transform, opacity;
+  transform-style: preserve-3d;
+}
+
+/* Phase 4: Connected Golden Pipeline Stepper + Flourishes + Chip Shimmer */
+.pipeline-grid {
+  position: relative;
+}
+
+.pipeline-grid::before {
+  content: "";
+  position: absolute;
+  top: 22px;
+  left: 6%;
+  right: 6%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--border), var(--accent) 50%, var(--border));
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stage-card {
+  position: relative;
+  z-index: 1;
+}
+
+.stage-dot {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--btn-text);
+}
+
+.stage-card.is-done .stage-dot::after {
+  content: "✓";
+}
+
+.card-flourish {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  color: var(--accent-bright);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.card-flourish-tl { top: 8px; left: 8px; }
+.card-flourish-tr { top: 8px; right: 8px; }
+
+.chip-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.chip-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 25%, rgba(255, 240, 195, 0.28) 50%, transparent 75%);
+  transform: translateX(-120%);
+  transition: transform 0.55s ease;
+  pointer-events: none;
+}
+
+.chip-btn:hover::after {
+  transform: translateX(120%);
+}
+
+@media (max-width: 820px) {
+  .pipeline-grid::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-card.is-speaking {
+    animation: none;
+  }
+  .eq-wave i {
+    animation: none;
+    height: 7px;
+  }
+  .chip-btn::after {
+    display: none;
   }
 }
