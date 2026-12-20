@@ -51,6 +51,7 @@ _WORKING_MODEL: str | None = None
 class ArticleExplanation(BaseModel):
     article_id: str
     explanation: str
+    real_life_example: str = ""
 
 
 class ExplanationResponse(BaseModel):
@@ -63,14 +64,19 @@ def _native_script_instruction(lang: str) -> str:
     if code == "en":
         return (
             "Write a warm, easy-to-understand plain-language explanation in English "
-            "(2-4 short sentences + 2 simple bullet takeaways). "
+            "(2-4 short sentences + 2 simple bullet takeaways), and include a short "
+            "`real_life_example` string for each article. "
+            "If the user asks a count/overview question, answer the exact number first "
+            "(6 Fundamental Rights, 11 Fundamental Duties, 12 Schedules, 5 writs under Art. 32). "
             "Do NOT just tell the user to open Deep Dive."
         )
     return (
-        f"You MUST write the entire Plain-Language Explanation ONLY in {lang_name} "
+        f"You MUST write the entire Plain-Language Explanation AND `real_life_example` ONLY in {lang_name} "
         "using native script (Devanagari for Hindi, Kannada script for Kannada, "
         "Tamil script for Tamil, Telugu script for Telugu). "
         "Write 2-4 short, warm, easy-to-understand sentences plus 2 simple bullet takeaways. "
+        "If the user asks a count/overview question, answer the exact number first "
+        "(6 Fundamental Rights, 11 Fundamental Duties, 12 Schedules, 5 writs under Art. 32). "
         "Do NOT write the explanation in English and do NOT tell the user to open Deep Dive."
     )
 

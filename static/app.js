@@ -60,6 +60,7 @@
       feat_32_title: "Constitutional Remedies",
       feat_32_desc: "Empowers citizens to approach the Supreme Court directly for rights enforcement.",
       explanation_label: "Plain-Language Explanation",
+      example_label: "Real-Life Example",
       deep_dive: "Deep Dive: Full Constitutional Text",
       badge_adaptive: "Adaptive Conversational Depth · Layman Mode",
       badge_pathfinding: "Jurisdictional Pathfinding",
@@ -111,6 +112,7 @@
       feat_32_title: "संवैधानिक उपचारों का अधिकार",
       feat_32_desc: "अधिकारों की रक्षा हेतु सीधे सर्वोच्च न्यायालय जाने का अधिकार।",
       explanation_label: "सरल भाषा में व्याख्या",
+      example_label: "वास्तविक जीवन का उदाहरण",
       deep_dive: "गहराई से पढ़ें: मूल संवैधानिक पाठ",
       badge_adaptive: "अनुकूलित सरल भाषा · जन-सामान्य मोड",
       badge_pathfinding: "क्षेत्राधिकार मार्गनिर्धारण",
@@ -162,6 +164,7 @@
       feat_32_title: "ಸಾಂವಿಧಾನಿಕ ಪರಿಹಾರಗಳ ಹಕ್ಕು",
       feat_32_desc: "ಹಕ್ಕುಗಳ ರಕ್ಷಣೆಗಾಗಿ ನೇರವಾಗಿ ಸುಪ್ರೀಂ ಕೋರ್ಟ್‌ಗೆ ಹೋಗುವ ಅಧಿಕಾರ.",
       explanation_label: "ಸರಳ ಭಾಷೆಯ ವಿವರಣೆ",
+      example_label: "ನಿಜ ಜೀವನದ ಉದಾಹರಣೆ",
       deep_dive: "ಆಳವಾದ ಅಧ್ಯಯನ: ಮೂಲ ಸಂವಿಧಾನ ಪಠ್ಯ",
       badge_adaptive: "ಸರಳ ಭಾಷಾ ಮಟ್ಟ · ಸಾಮಾನ್ಯ ಮೋಡ್",
       badge_pathfinding: "ನ್ಯಾಯವ್ಯಾಪ್ತಿ ಮಾರ್ಗದರ್ಶನ",
@@ -213,6 +216,7 @@
       feat_32_title: "அரசியலமைப்புத் தீர்வுகள்",
       feat_32_desc: "உரிமைகளைப் பாதுகாக்க நேரடியாக உச்ச நீதிமன்றத்தை அணுகும் அதிகாரம்.",
       explanation_label: "எளிய மொழி விளக்கம்",
+      example_label: "நடைமுறை உதாரணம்",
       deep_dive: "விரிவான பார்வை: மூல அரசியலமைப்பு உரை",
       badge_adaptive: "எளிய மொழி நிலை · பொதுமக்கள் முறை",
       badge_pathfinding: "அதிகார வரம்பு வழிகாட்டல்",
@@ -264,6 +268,7 @@
       feat_32_title: "రాజ్యాంగ పరిహారాల హక్కు",
       feat_32_desc: "హక్కుల రక్షణ కోసం నేరుగా సుప్రీంకోర్టును ఆశ్రయించే హక్కు.",
       explanation_label: "సరళమైన వివరణ",
+      example_label: "నిజ జీవిత ఉదాహరణ",
       deep_dive: "లోతుగా చదవండి: మూల రాజ్యాంగ పాఠ్యం",
       badge_adaptive: "సులభ భాషా స్థాయి · సామాన్య మోడ్",
       badge_pathfinding: "అధికార పరిధి మార్గదర్శనం",
@@ -792,31 +797,32 @@
   }
 
   function buildFollowUpPrompts(articleNo) {
-    const a = articleNo || "21";
+    const a = String(articleNo || "21");
+    const other = a === "14" ? "21" : "14";
     const map = {
       en: [
         `What are the exceptions to Article ${a}?`,
-        `How does Article ${a} connect to Article 14?`,
+        `How does Article ${a} connect to Article ${other}?`,
         `Give a real-life example of Article ${a}`,
       ],
       hi: [
         `अनुच्छेद ${a} के अपवाद क्या हैं?`,
-        `अनुच्छेद ${a} अनुच्छेद 14 से कैसे जुड़ा है?`,
+        `अनुच्छेद ${a} अनुच्छेद ${other} से कैसे जुड़ा है?`,
         `अनुच्छेद ${a} का वास्तविक उदाहरण दें`,
       ],
       kn: [
         `ವಿಧಿ ${a} ರ ವಿನಾಯಿತಿಗಳು ಯಾವುವು?`,
-        `ವಿಧಿ ${a} ವಿಧಿ 14 ಕ್ಕೆ ಹೇಗೆ ಸಂಬಂಧಿಸಿದೆ?`,
+        `ವಿಧಿ ${a} ವಿಧಿ ${other} ಕ್ಕೆ ಹೇಗೆ ಸಂಬಂಧಿಸಿದೆ?`,
         `ವಿಧಿ ${a} ರ ನಿಜ ಜೀವನದ ಉದಾಹರಣೆ ನೀಡಿ`,
       ],
       ta: [
         `பிரிவு ${a} இன் விதிவிலக்குகள் யாவை?`,
-        `பிரிவு ${a} பிரிவு 14 உடன் எவ்வாறு இணைகிறது?`,
+        `பிரிவு ${a} பிரிவு ${other} உடன் எவ்வாறு இணைகிறது?`,
         `பிரிவு ${a} இன் நடைமுறை உதாரணம் தருக`,
       ],
       te: [
         `అధికరణ ${a} కు మినహాయింపులు ఏమిటి?`,
-        `అధికరణ ${a} అధికరణ 14 తో ఎలా సంబంధం కలిగి ఉంది?`,
+        `అధికరణ ${a} అధికరణ ${other} తో ఎలా సంబంధం కలిగి ఉంది?`,
         `అధికరణ ${a} కు నిజ జీవిత ఉదాహరణ ఇవ్వండి`,
       ],
     };
@@ -997,6 +1003,17 @@
         expText.className = "folio-explanation";
         expText.textContent = art.explanation;
         card.append(expLabel, expText);
+      }
+
+      if (art.real_life_example) {
+        const exLabel = document.createElement("div");
+        exLabel.className = "folio-explanation-label";
+        exLabel.style.marginTop = "12px";
+        exLabel.textContent = t("example_label");
+        const exText = document.createElement("p");
+        exText.className = "folio-explanation";
+        exText.textContent = art.real_life_example;
+        card.append(exLabel, exText);
       }
 
       // Tuck dense legal text inside a collapsible "Deep Dive" tab

@@ -26,13 +26,13 @@ LANDMARK_CASE_PATTERNS = [
     re.compile(r"\b(a\.?k\.?\s+gopalan)\b", re.IGNORECASE),
     re.compile(r"\b(shreya\s+singhal)\b", re.IGNORECASE),
     re.compile(r"\b(basic\s+structure\s+doctrine|basic\s+structure)\b", re.IGNORECASE),
-    re.compile(r"\b(minerva\s+mills|s\.?r\.?\s+bommai)\b", re.IGNORECASE),
+    re.compile(r"\b(minerva\s+mills|s\.?r\.?\s+bommai|olga\s+tellis|indra\s+sawhney)\b", re.IGNORECASE),
 ]
 
 OFF_TOPIC_PATTERNS = [
-    re.compile(r"\b(recipe|how\s+to\s+(?:make|cook|bake)|chocolate\s+cake|cake|biryani|pasta|pizza|noodles|coffee|tea\s+recipe)\b", re.IGNORECASE),
-    re.compile(r"\b(write\s+(?:a\s+)?(?:python|java|javascript|c\+\+|html|css|sql)\s+(?:code|program|script)|fizzbuzz|binary\s+search|bubble\s+sort)\b", re.IGNORECASE),
-    re.compile(r"\b(weather\s+(?:today|forecast)|stock\s+price|bitcoin|movie\s+review|lyrics\s+of|football|ipl\s+score)\b", re.IGNORECASE),
+    re.compile(r"\b(recipe|how\s+to\s+(?:make|cook|bake|fix\s+a\s+car)|chocolate\s+cake|masala\s+dosa|dosa\s+recipe|biryani|pasta|pizza|noodles|coffee|tea\s+recipe)\b", re.IGNORECASE),
+    re.compile(r"\b(write\s+(?:a\s+)?(?:python|java|javascript|c\+\+|html|css|sql)\s+(?:code|program|script|loop)|fizzbuzz|binary\s+search|bubble\s+sort)\b", re.IGNORECASE),
+    re.compile(r"\b(weather\s+(?:today|forecast|in\s+\w+)|stock\s+price|bitcoin|best\s+movie|movie\s+review|lyrics\s+of|football|ipl\s+20\d{2}|ipl\s+score|netflix|translate\s+hello|solve\s+x\^2)\b", re.IGNORECASE),
 ]
 
 CONSTITUTIONAL_INTENT_PATTERN = re.compile(
@@ -45,7 +45,8 @@ CONSTITUTIONAL_INTENT_PATTERN = re.compile(
 )
 
 OUT_OF_SCOPE_PATTERNS = [
-    re.compile(r"\b(IPC|BNS|CrPC|BNSS|Indian\s+Penal\s+Code|Bharatiya\s+Nyaya\s+Sanhita)\b", re.IGNORECASE),
+    re.compile(r"\b(IPC|BNS|CrPC|BNSS|CPC|Indian\s+Penal\s+Code|Bharatiya\s+Nyaya\s+Sanhita)\b", re.IGNORECASE),
+    re.compile(r"\b(Motor\s+Vehicles\s+Act|Income\s+Tax\s+slab|GST\s+rate|Hindu\s+Marriage\s+Act|cheque\s+bounce|NI\s+Act\s+138|stamp\s+duty)\b", re.IGNORECASE),
     re.compile(r"\b(US\s+Constitution|American\s+Constitution|UK\s+law|foreign\s+law|capital\s+of\s+France|cricket)\b", re.IGNORECASE),
     re.compile(r"\b(court\s+case|case\s+law|judgment|supreme\s+court\s+ruling|high\s+court\s+ruling)\b", re.IGNORECASE),
 ]
