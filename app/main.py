@@ -29,7 +29,7 @@ load_dotenv()
 
 from app.pipeline import DISCLAIMER, run_pipeline
 from app.pipeline.agent import run_agent
-from app.pipeline.explain import FALLBACK_EXPLANATION
+from app.pipeline.explain import FALLBACK_BY_LANG, FALLBACK_EXPLANATION
 from app.pipeline.guard import validate_query
 from app.db.sqlite_client import DEFAULT_DB_PATH, count_articles
 
@@ -136,17 +136,14 @@ def index() -> FileResponse:
     return FileResponse(str(index_path))
 
 
-def _build_top_summary(articles: list[dict[str, Any]], default_msg: str) -> str:
-    """Guarantee a non-empty plain-language summary alongside retrieved articles."""
+def _build_top_summary(articles: list[dict[str, Any]], default_msg: str, lang: str = "en") -> str:
+    """Return the first real plain-language explanation, or a localized fallback."""
+    code = (lang or "en").strip().lower()
     for art in articles:
         expl = (art.get("explanation") or "").strip()
         if expl and expl != FALLBACK_EXPLANATION:
             return expl
-    if articles:
-        top = articles[0]
-        label = top.get("title") or f"Article {top.get('article_no', '')}"
-        return f"Article {top.get('article_no', '')} ({label}) is the most relevant provision found. Open Deep Dive below to read the verbatim constitutional text."
-    return default_msg
+    return FALLBACK_BY_LANG.get(code, FALLBACK_EXPLANATION) if articles else default_msg
 
 
 @app.post("/chat")
@@ -253,7 +250,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     return {
         "type": "answer",
         "message": msg,
-        "summary": _build_top_summary(articles, msg),
+        "summary": _build_top_summary(articles, msg, req.lang),
         "disclaimer": result.get("disclaimer", DISCLAIMER),
         "part_iii_note": result.get("part_iii_note"),
         "articles": articles,

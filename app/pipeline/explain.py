@@ -1,8 +1,9 @@
-"""Explain step: single Groq API call with timeout, Pydantic validation, and fallback."""
+"""Explain step: Groq + Gemini multi-provider LLM call with safe JSON parsing and native-script fallback."""
 
 import json
 import logging
 import os
+import re
 from typing import Any
 
 from groq import Groq
@@ -21,22 +22,25 @@ LANG_NAMES = {
     "ta": "Tamil",
     "te": "Telugu",
 }
-DEFAULT_TIMEOUT_SECONDS = float(os.getenv("GROQ_TIMEOUT_SECONDS", "30.0"))
-RETRY_ATTEMPTS = 2  # one retry on transient connection/timeout errors
+FALLBACK_BY_LANG = {
+    "en": FALLBACK_EXPLANATION,
+    "hi": "सरल व्याख्या अभी उपलब्ध नहीं है — कृपया नीचे दिया गया मूल अनुच्छेद पढ़ें।",
+    "kn": "ಸರಳ ವಿವರಣೆ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ — ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಮೂಲ ವಿಧಿಯನ್ನು ಓದಿ.",
+    "ta": "எளிய விளக்கம் தற்போது கிடைக்கவில்லை — தயவுசெய்து கீழே உள்ள மூலப் பிரிவைப் படிக்கவும்.",
+    "te": "సరళమైన వివరణ ప్రస్తుతం అందుబాటులో లేదు — దయచేసి క్రింది మూల అధికరణను చదవండి.",
+}
 
-# Groq has decommissioned several llama models. Try the configured model
-# first, then fall back through known-current free-tier models.
+DEFAULT_TIMEOUT_SECONDS = float(os.getenv("GROQ_TIMEOUT_SECONDS", "30.0"))
+RETRY_ATTEMPTS = 2
+
 PRIMARY_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 MODEL_FALLBACK_CHAIN = [
     PRIMARY_MODEL,
     "llama-3.3-70b-versatile",
     "llama-3.1-8b-instant",
     "openai/gpt-oss-20b",
-    "llama-3.3-70b-specdec",
 ]
 
-# Once a model is proven to work, cache it so subsequent calls skip the
-# dead models in the chain (saves 2 round-trips of latency per query).
 _WORKING_MODEL: str | None = None
 
 
@@ -51,19 +55,25 @@ class ExplanationResponse(BaseModel):
 
 def _native_script_instruction(lang: str) -> str:
     code = (lang or "en").strip().lower()
-    if code == "en" or code not in LANG_NAMES:
-        return ""
-    lang_name = LANG_NAMES[code]
+    lang_name = LANG_NAMES.get(code, "English")
+    if code == "en":
+        return (
+            "Write a warm, easy-to-understand plain-language explanation in English "
+            "(2-4 short sentences + 2 simple bullet takeaways). "
+            "Do NOT just tell the user to open Deep Dive."
+        )
     return (
         f"You MUST write the entire Plain-Language Explanation ONLY in {lang_name} "
         "using native script (Devanagari for Hindi, Kannada script for Kannada, "
-        "Tamil script for Tamil, Telugu script for Telugu). Do NOT write the explanation in English."
+        "Tamil script for Tamil, Telugu script for Telugu). "
+        "Write 2-4 short, warm, easy-to-understand sentences plus 2 simple bullet takeaways. "
+        "Do NOT write the explanation in English and do NOT tell the user to open Deep Dive."
     )
 
 
 def _build_system_prompt(lang: str = "en") -> str:
     rule = _native_script_instruction(lang)
-    return f"{SYSTEM_PROMPT}\n\n{rule}" if rule else SYSTEM_PROMPT
+    return f"{SYSTEM_PROMPT}\n\n{rule}"
 
 
 def _build_user_prompt(
@@ -77,7 +87,7 @@ def _build_user_prompt(
         blocks.append(
             f"article_id: {art['article_id']}\n"
             f"title: {art.get('title') or ''}\n"
-            f"body: {art.get('body', '')}"
+            f"body: {art.get('body') or art.get('quote') or ''}"
         )
     header = f"User question: {query}\n\nVerified Articles:\n"
     if category == "statutory_non_constitutional":
@@ -91,9 +101,70 @@ def _build_user_prompt(
         )
     prompt = header + "\n\n---\n\n".join(blocks)
     rule = _native_script_instruction(lang)
-    if rule:
-        prompt = f"{prompt}\n\nLANGUAGE REQUIREMENT:\n{rule}"
-    return prompt
+    return f"{prompt}\n\nLANGUAGE & STYLE REQUIREMENT:\n{rule}"
+
+
+def _extract_json_object(raw: str) -> dict[str, Any] | None:
+    """Safely extract a JSON object from plain JSON, markdown fences, or mixed text."""
+    text = (raw or "").strip()
+    if not text:
+        return None
+    # Strip ```json ... ``` or ``` ... ``` fences
+    fenced = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, re.IGNORECASE)
+    if fenced:
+        text = fenced.group(1).strip()
+    try:
+        obj = json.loads(text)
+        if isinstance(obj, dict):
+            return obj
+    except json.JSONDecodeError:
+        pass
+    # Fallback: extract first {...} block
+    brace = re.search(r"\{[\s\S]*\}", text)
+    if brace:
+        try:
+            obj = json.loads(brace.group(0))
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+    return None
+
+
+def _parse_explanations(
+    raw_content: str,
+    articles: list[dict[str, Any]],
+    fallback_map: dict[str, str],
+) -> tuple[dict[str, str], int]:
+    """Parse LLM output into {article_id: explanation} with graceful plain-text fallback."""
+    valid_ids = {art["article_id"] for art in articles}
+    result = dict(fallback_map)
+    populated = 0
+
+    obj = _extract_json_object(raw_content)
+    if obj is not None:
+        try:
+            parsed = ExplanationResponse.model_validate(obj)
+            for item in parsed.explanations:
+                if item.article_id in valid_ids and item.explanation.strip():
+                    result[item.article_id] = item.explanation.strip()
+                    populated += 1
+            if populated > 0:
+                return result, populated
+        except ValidationError:
+            # Handle alternate shapes like {"explanation": "..."} or {"summary": "..."}
+            alt = obj.get("explanation") or obj.get("summary")
+            if isinstance(alt, str) and alt.strip() and articles:
+                result[articles[0]["article_id"]] = alt.strip()
+                return result, 1
+
+    # Last resort: if model returned clean non-JSON prose, use it for the top article
+    cleaned = (raw_content or "").strip()
+    if cleaned and not cleaned.startswith("{") and len(articles) >= 1:
+        result[articles[0]["article_id"]] = cleaned
+        return result, 1
+
+    return result, 0
 
 
 def _call_groq(
@@ -105,14 +176,13 @@ def _call_groq(
     category: str | None = None,
     lang: str = "en",
 ) -> str:
-    """Single model call; raises on any failure so the chain can try the next model."""
     completion = client.chat.completions.create(
         model=model,
         messages=[
             {"role": "system", "content": _build_system_prompt(lang)},
             {"role": "user", "content": _build_user_prompt(query, articles, category, lang)},
         ],
-        temperature=0.2,
+        temperature=0.25,
         timeout=timeout,
         response_format={"type": "json_object"},
     )
@@ -126,7 +196,6 @@ def _call_gemini(
     category: str | None = None,
     lang: str = "en",
 ) -> str:
-    """Fall back to Gemini via OpenAI-compatible endpoint."""
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("GEMINI_API_KEY not set")
@@ -144,9 +213,33 @@ def _call_gemini(
             {"role": "system", "content": _build_system_prompt(lang)},
             {"role": "user", "content": _build_user_prompt(query, articles, category, lang)},
         ],
-        temperature=0.2,
+        temperature=0.25,
     )
     return completion.choices[0].message.content or ""
+
+
+def _try_gemini_fallback(
+    query: str,
+    articles: list[dict[str, Any]],
+    timeout: float,
+    category: str | None,
+    lang: str,
+    fallback_map: dict[str, str],
+) -> dict[str, str] | None:
+    if not os.getenv("GEMINI_API_KEY"):
+        print(f"[EXPLAIN ERROR] Gemini fallback skipped for lang={lang}: GEMINI_API_KEY not set")
+        return None
+    try:
+        print(f"[explain] Trying Gemini fallback for lang={lang}")
+        raw = _call_gemini(query, articles, timeout, category, lang)
+        parsed, populated = _parse_explanations(raw, articles, fallback_map)
+        if populated > 0:
+            return parsed
+        print(f"[EXPLAIN ERROR] Gemini returned empty/unparseable output for lang={lang}")
+    except Exception as exc:
+        print(f"[EXPLAIN ERROR] Gemini failed for lang={lang}: {exc}")
+        logger.warning("Gemini fallback failed: %s", exc)
+    return None
 
 
 def generate_explanations(
@@ -158,25 +251,24 @@ def generate_explanations(
     category: str | None = None,
     lang: str = "en",
 ) -> dict[str, str]:
-    """Call Groq once to explain verified Articles. Returns {article_id: explanation}.
-
-    `category` tailors the framing: for statutory queries the LLM is told the
-    Articles are indirect constitutional principles only. Tries the configured
-    model first; on model_not_found / decommission / rate-limit it walks the
-    fallback chain, caching the first working model. Any hard failure returns
-    the fallback map — Quote and Source are still served by the pipeline.
-    """
+    """Generate plain-language explanations via Groq, falling back to Gemini."""
     lang = (lang or "en").strip().lower()
     lang_name = LANG_NAMES.get(lang, "English")
     print(f"[explain] lang={lang} target={lang_name}")
 
-    fallback_map = {art["article_id"]: FALLBACK_EXPLANATION for art in articles}
-    key = api_key or os.getenv("GROQ_API_KEY")
-    if not key or not articles:
+    localized_fallback = FALLBACK_BY_LANG.get(lang, FALLBACK_EXPLANATION)
+    fallback_map = {art["article_id"]: localized_fallback for art in articles}
+    if not articles:
         return fallback_map
 
+    key = api_key or os.getenv("GROQ_API_KEY")
+    if not key:
+        print(f"[EXPLAIN ERROR] GROQ_API_KEY not set; trying Gemini directly for lang={lang}")
+        gem = _try_gemini_fallback(query, articles, timeout, category, lang, fallback_map)
+        return gem if gem is not None else fallback_map
+
     global _WORKING_MODEL
-    chain = []
+    chain: list[str] = []
     if _WORKING_MODEL:
         chain.append(_WORKING_MODEL)
     if model:
@@ -186,95 +278,29 @@ def generate_explanations(
     try:
         client = Groq(api_key=key, timeout=timeout)
     except Exception as exc:
-        logger.warning("Groq client init failed: %s", exc)
-        # Fallback to Gemini if API key is available
-        if os.getenv("GEMINI_API_KEY"):
-            try:
-                fallback_content = _call_gemini(query, articles, timeout, category, lang)
-                parsed_fallback = ExplanationResponse.model_validate(json.loads(fallback_content))
-                valid_ids = {art["article_id"] for art in articles}
-                result = dict(fallback_map)
-                for item in parsed_fallback.explanations:
-                    if item.article_id in valid_ids and item.explanation.strip():
-                        result[item.article_id] = item.explanation.strip()
-                return result
-            except Exception as exc:
-                logger.warning("Gemini fallback also failed: %s", exc)
-        return fallback_map
+        print(f"[EXPLAIN ERROR] Groq client init failed: {exc}")
+        gem = _try_gemini_fallback(query, articles, timeout, category, lang, fallback_map)
+        return gem if gem is not None else fallback_map
 
     last_error: Exception | None = None
     for candidate in chain:
         for attempt in range(1, RETRY_ATTEMPTS + 1):
             try:
                 raw_content = _call_groq(client, candidate, query, articles, timeout, category, lang)
-                parsed = ExplanationResponse.model_validate(json.loads(raw_content))
-                # Success — cache this model for all subsequent calls
-                _WORKING_MODEL = candidate
-                valid_ids = {art["article_id"] for art in articles}
-                result = dict(fallback_map)
-                populated = 0
-                for item in parsed.explanations:
-                    if item.article_id in valid_ids and item.explanation.strip():
-                        result[item.article_id] = item.explanation.strip()
-                        populated += 1
-                if populated == 0:
-                    raise ValueError(f"Empty explanation returned for lang={lang} from model={candidate}")
-                return result
-            except (json.JSONDecodeError, ValidationError, ValueError) as exc:
-                # Model responded with invalid JSON or empty text — retry once with Gemini fallback.
-                last_error = exc
-                print(f"[explain][ERROR] lang={lang} model={candidate} reason={exc}")
-                logger.warning("Invalid/empty response from Groq model %s (lang=%s): %s", candidate, lang, exc)
-                if os.getenv("GEMINI_API_KEY"):
-                    try:
-                        print(f"[explain] Retrying with Gemini fallback for lang={lang}")
-                        fallback_content = _call_gemini(query, articles, timeout, category, lang)
-                        parsed_fallback = ExplanationResponse.model_validate(json.loads(fallback_content))
-                        valid_ids = {art["article_id"] for art in articles}
-                        result = dict(fallback_map)
-                        for item in parsed_fallback.explanations:
-                            if item.article_id in valid_ids and item.explanation.strip():
-                                result[item.article_id] = item.explanation.strip()
-                        return result
-                    except Exception as gexc:
-                        print(f"[explain][ERROR] Gemini fallback failed for lang={lang}: {gexc}")
-                        logger.warning("Gemini fallback also failed: %s", gexc)
-                return fallback_map
+                result, populated = _parse_explanations(raw_content, articles, fallback_map)
+                if populated > 0:
+                    _WORKING_MODEL = candidate
+                    return result
+                raise ValueError(f"Empty/unparseable response for lang={lang} from model={candidate}")
             except Exception as exc:
                 last_error = exc
                 msg = str(getattr(exc, "message", "") or exc)
-                # Never assume the exception has a 'body' attribute
-                body = getattr(exc, "body", None)
-                body_str = ""
-                if isinstance(body, dict):
-                    body_str = str(body)
-                elif body is not None:
-                    body_str = str(body)
-                msg = msg + (" " + body_str if body_str else "")
+                print(f"[EXPLAIN ERROR] Groq model={candidate} attempt={attempt} lang={lang}: {msg}")
                 transient = "timed out" in msg or "Connection error" in msg or "429" in msg
-                if "model_not_found" in msg or "decommission" in msg.lower():
-                    logger.warning("Groq model %s unavailable, trying next: %s", candidate, exc)
-                    break  # dead model — move to next candidate
                 if transient and attempt < RETRY_ATTEMPTS:
-                    logger.warning("Groq transient error (attempt %d) with %s, retrying: %s",
-                                   attempt, candidate, exc)
-                    continue  # retry same model
-                logger.warning("Groq call with %s failed: %s", candidate, exc)
-                break  # give up on this model, try next in chain
+                    continue
+                break
 
-    if last_error:
-        logger.warning("All Groq models failed. Last error: %s", last_error)
-        # Attempt Gemini fallback if API key is set
-        if os.getenv("GEMINI_API_KEY"):
-            try:
-                fallback_content = _call_gemini(query, articles, timeout, category, lang)
-                parsed_fallback = ExplanationResponse.model_validate(json.loads(fallback_content))
-                valid_ids = {art["article_id"] for art in articles}
-                result = dict(fallback_map)
-                for item in parsed_fallback.explanations:
-                    if item.article_id in valid_ids and item.explanation.strip():
-                        result[item.article_id] = item.explanation.strip()
-                return result
-            except Exception as exc:
-                logger.warning("Gemini fallback also failed: %s", exc)
-    return fallback_map
+    print(f"[EXPLAIN ERROR] All Groq models failed for lang={lang}. Last error: {last_error}")
+    gem = _try_gemini_fallback(query, articles, timeout, category, lang, fallback_map)
+    return gem if gem is not None else fallback_map
