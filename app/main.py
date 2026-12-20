@@ -154,6 +154,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         query=effective_query,
         session_id=req.session_id,
         emit_fn=events.append,
+        lang=req.lang,
     )
 
     status = result["status"]
@@ -167,6 +168,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             session_id=req.session_id,
             db_path=DEFAULT_DB_PATH,
             emit_fn=events.append,
+            lang=req.lang,
         )
         agent_steps = agent_result.get("agent_steps", [])
         if agent_steps:

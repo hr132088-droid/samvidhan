@@ -70,6 +70,7 @@ def run_pipeline(
     emit_fn: Callable[[dict[str, Any]], None] | None = None,
     db_path: str = DEFAULT_DB_PATH,
     use_groq_expansion: bool | None = None,
+    lang: str = "en",
 ) -> dict[str, Any]:
     """Execute the 6-step agent pipeline and return a structured response dict."""
 
@@ -157,7 +158,7 @@ def run_pipeline(
 
         _emit(emit_fn, "explain", "running", "Explaining the indirect constitutional principle…")
         explanations = generate_explanations(
-            query, verified, category=CAT_STATUTORY
+            query, verified, category=CAT_STATUTORY, lang=lang
         )
         _emit(emit_fn, "explain", "done", "Explanation ready")
 
@@ -203,7 +204,7 @@ def run_pipeline(
 
     # 8. Explain (citizen-friendly)
     _emit(emit_fn, "explain", "running", "Writing a plain-language explanation…")
-    explanations = generate_explanations(query, verified, category=category)
+    explanations = generate_explanations(query, verified, category=category, lang=lang)
     _emit(emit_fn, "explain", "done", "Explanation ready")
 
     cards = []

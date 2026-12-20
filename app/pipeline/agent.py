@@ -193,6 +193,7 @@ def run_agent(
     session_id: str,
     db_path: str,
     emit_fn=None,
+    lang: str = "en",
 ) -> Dict[str, Any]:
     """Run the agentic RAG pipeline with tool calls and retry logic.
 
@@ -325,7 +326,7 @@ def run_agent(
                 {"article_id": v["article_id"], "quote": v.get("body", "")}
                 for v in state.verified
             ]
-            state.explanations = generate_explanations(state.query, verified_for_explain)
+            state.explanations = generate_explanations(state.query, verified_for_explain, lang=lang)
             _record_step(
                 state,
                 "generate_explanations",

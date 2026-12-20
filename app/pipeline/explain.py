@@ -14,6 +14,13 @@ from app.prompts import SYSTEM_PROMPT
 logger = logging.getLogger(__name__)
 
 FALLBACK_EXPLANATION = "Explanation unavailable — please read the quote above."
+LANG_NAMES = {
+    "en": "English",
+    "hi": "Hindi",
+    "kn": "Kannada",
+    "ta": "Tamil",
+    "te": "Telugu",
+}
 DEFAULT_TIMEOUT_SECONDS = float(os.getenv("GROQ_TIMEOUT_SECONDS", "30.0"))
 RETRY_ATTEMPTS = 2  # one retry on transient connection/timeout errors
 
@@ -42,10 +49,28 @@ class ExplanationResponse(BaseModel):
     explanations: list[ArticleExplanation]
 
 
+def _native_script_instruction(lang: str) -> str:
+    code = (lang or "en").strip().lower()
+    if code == "en" or code not in LANG_NAMES:
+        return ""
+    lang_name = LANG_NAMES[code]
+    return (
+        f"You MUST write the entire Plain-Language Explanation ONLY in {lang_name} "
+        "using native script (Devanagari for Hindi, Kannada script for Kannada, "
+        "Tamil script for Tamil, Telugu script for Telugu). Do NOT write the explanation in English."
+    )
+
+
+def _build_system_prompt(lang: str = "en") -> str:
+    rule = _native_script_instruction(lang)
+    return f"{SYSTEM_PROMPT}\n\n{rule}" if rule else SYSTEM_PROMPT
+
+
 def _build_user_prompt(
     query: str,
     articles: list[dict[str, Any]],
     category: str | None = None,
+    lang: str = "en",
 ) -> str:
     blocks = []
     for art in articles:
@@ -64,7 +89,11 @@ def _build_user_prompt(
             "protections — do not suggest they directly govern the statutory issue.\n\n"
             "Verified Articles:\n"
         )
-    return header + "\n\n---\n\n".join(blocks)
+    prompt = header + "\n\n---\n\n".join(blocks)
+    rule = _native_script_instruction(lang)
+    if rule:
+        prompt = f"{prompt}\n\nLANGUAGE REQUIREMENT:\n{rule}"
+    return prompt
 
 
 def _call_groq(
@@ -74,13 +103,14 @@ def _call_groq(
     articles: list[dict[str, Any]],
     timeout: float,
     category: str | None = None,
+    lang: str = "en",
 ) -> str:
     """Single model call; raises on any failure so the chain can try the next model."""
     completion = client.chat.completions.create(
         model=model,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": _build_user_prompt(query, articles, category)},
+            {"role": "system", "content": _build_system_prompt(lang)},
+            {"role": "user", "content": _build_user_prompt(query, articles, category, lang)},
         ],
         temperature=0.2,
         timeout=timeout,
@@ -94,6 +124,7 @@ def _call_gemini(
     articles: list[dict[str, Any]],
     timeout: float,
     category: str | None = None,
+    lang: str = "en",
 ) -> str:
     """Fall back to Gemini via OpenAI-compatible endpoint."""
     api_key = os.getenv("GEMINI_API_KEY")
@@ -110,8 +141,8 @@ def _call_gemini(
     completion = client.chat.completions.create(
         model=model,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": _build_user_prompt(query, articles, category)},
+            {"role": "system", "content": _build_system_prompt(lang)},
+            {"role": "user", "content": _build_user_prompt(query, articles, category, lang)},
         ],
         temperature=0.2,
     )
@@ -125,6 +156,7 @@ def generate_explanations(
     model: str | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     category: str | None = None,
+    lang: str = "en",
 ) -> dict[str, str]:
     """Call Groq once to explain verified Articles. Returns {article_id: explanation}.
 
@@ -134,6 +166,10 @@ def generate_explanations(
     fallback chain, caching the first working model. Any hard failure returns
     the fallback map — Quote and Source are still served by the pipeline.
     """
+    lang = (lang or "en").strip().lower()
+    lang_name = LANG_NAMES.get(lang, "English")
+    print(f"[explain] lang={lang} target={lang_name}")
+
     fallback_map = {art["article_id"]: FALLBACK_EXPLANATION for art in articles}
     key = api_key or os.getenv("GROQ_API_KEY")
     if not key or not articles:
@@ -154,7 +190,7 @@ def generate_explanations(
         # Fallback to Gemini if API key is available
         if os.getenv("GEMINI_API_KEY"):
             try:
-                fallback_content = _call_gemini(query, articles, timeout, category)
+                fallback_content = _call_gemini(query, articles, timeout, category, lang)
                 parsed_fallback = ExplanationResponse.model_validate(json.loads(fallback_content))
                 valid_ids = {art["article_id"] for art in articles}
                 result = dict(fallback_map)
@@ -170,7 +206,7 @@ def generate_explanations(
     for candidate in chain:
         for attempt in range(1, RETRY_ATTEMPTS + 1):
             try:
-                raw_content = _call_groq(client, candidate, query, articles, timeout, category)
+                raw_content = _call_groq(client, candidate, query, articles, timeout, category, lang)
                 parsed = ExplanationResponse.model_validate(json.loads(raw_content))
                 # Success — cache this model for all subsequent calls
                 _WORKING_MODEL = candidate
@@ -212,7 +248,7 @@ def generate_explanations(
         # Attempt Gemini fallback if API key is set
         if os.getenv("GEMINI_API_KEY"):
             try:
-                fallback_content = _call_gemini(query, articles, timeout, category)
+                fallback_content = _call_gemini(query, articles, timeout, category, lang)
                 parsed_fallback = ExplanationResponse.model_validate(json.loads(fallback_content))
                 valid_ids = {art["article_id"] for art in articles}
                 result = dict(fallback_map)

@@ -1,489 +1,794 @@
-// ═══ SAMVIDHAN SAATHI V5 — Pure CSS 3D • Multilingual • Theme Cycle ═══
-// Phase 5: Web Speech API, theme cycle, language selector, IntersectionObserver scroll reveals
-// NO Three.js/GSAP — all CSS 3D, IntersectionObserver, CSS variables, LocalStorage persistence.
-// Updated: 2026-12-20 — .webp asset paths adapted; all ARIA labels precise.
-
+/* ==========================================================================
+   Samvidhan Saathi — Frontend Controller (Zero-build vanilla ES6)
+   ========================================================================== */
 (() => {
-  'use strict';
+  "use strict";
 
-  // ── State ──────────────────────────────────────────────────────────────*/
-  let currentTheme = localStorage.getItem('ss-theme') || 'midnight';
-  let currentLang = localStorage.getItem('ss-lang') || 'en';
+  const THEMES = [
+    { id: "midnight-gold", label: "Midnight Gold" },
+    { id: "parchment-classic", label: "Parchment Classic" },
+    { id: "royal-navy", label: "Royal Navy" },
+    { id: "heritage-emerald", label: "Heritage Emerald" },
+  ];
+
+  const SPEECH_LOCALES = {
+    en: "en-IN",
+    hi: "hi-IN",
+    kn: "kn-IN",
+    ta: "ta-IN",
+    te: "te-IN",
+  };
+
+  const I18N = {
+    en: {
+      brand_title: "Samvidhan Saathi",
+      brand_tagline: "The Living Constitution",
+      reopen_book: "Reopen Book",
+      skip_intro: "Skip intro",
+      click_to_open: "Click to open the Constitution",
+      sound_on: "Sound On",
+      sound_off: "Sound Off",
+      greeting_kicker: "Constitutional Companion",
+      greeting_title: "Ask the Constitution of India",
+      greeting_subtitle: "Receive verified verbatim Articles paired with plain-language explanations in your chosen language.",
+      input_label: "Your constitutional question",
+      input_placeholder: "Ask about Fundamental Rights, Article 21, Directive Principles, or a real-life situation…",
+      enter_hint: "Enter to ask · Shift+Enter for newline",
+      speak: "Speak",
+      listening: "Listening…",
+      ask_btn: "Ask Saathi",
+      thinking: "Consulting the Constitution…",
+      chip_fr: "Fundamental Rights",
+      chip_a21: "Article 21: Life & Liberty",
+      chip_dpsp: "Directive Principles of State Policy",
+      chip_fd: "Fundamental Duties",
+      chip_a14: "Article 14: Equality before Law",
+      pipeline_label: "Verification Pipeline",
+      explore_title: "Explore Featured Articles",
+      explore_subtitle: "Click any folio card to inspect its verbatim text and explanation.",
+      feat_14_title: "Equality Before Law",
+      feat_14_desc: "Guarantees every person equal protection of the laws within the territory of India.",
+      feat_19_title: "Six Freedoms of Citizens",
+      feat_19_desc: "Protects speech, assembly, association, movement, residence, and profession.",
+      feat_21_title: "Life & Personal Liberty",
+      feat_21_desc: "The cornerstone of dignity, privacy, and due process against arbitrary action.",
+      feat_32_title: "Constitutional Remedies",
+      feat_32_desc: "Empowers citizens to approach the Supreme Court directly for rights enforcement.",
+      explanation_label: "Plain-Language Explanation",
+      copy_quote: "Copy Quote",
+      copied: "Copied!",
+      listen: "Listen",
+      stop: "Stop",
+      footer_text: "Samvidhan Saathi provides general constitutional awareness only and is not legal advice.",
+      empty_error: "Please enter a question about the Constitution of India.",
+      speech_unsupported: "Voice input is not supported in this browser.",
+    },
+    hi: {
+      brand_title: "संविधान साथी",
+      brand_tagline: "जीवंत संविधान",
+      reopen_book: "पुस्तक फिर खोलें",
+      skip_intro: "परिचय छोड़ें",
+      click_to_open: "संविधान खोलने के लिए क्लिक करें",
+      sound_on: "ध्वनि चालू",
+      sound_off: "ध्वनि बंद",
+      greeting_kicker: "संवैधानिक मार्गदर्शक",
+      greeting_title: "भारत के संविधान से पूछें",
+      greeting_subtitle: "सत्यापित मूल अनुच्छेद और अपनी भाषा में सरल व्याख्या प्राप्त करें।",
+      input_label: "आपका संवैधानिक प्रश्न",
+      input_placeholder: "मौलिक अधिकार, अनुच्छेद 21, नीति निदेशक तत्व या किसी स्थिति के बारे में पूछें…",
+      enter_hint: "पूछने के लिए Enter · नई पंक्ति के लिए Shift+Enter",
+      speak: "बोलें",
+      listening: "सुन रहे हैं…",
+      ask_btn: "साथी से पूछें",
+      thinking: "संविधान में खोज रहे हैं…",
+      chip_fr: "मौलिक अधिकार",
+      chip_a21: "अनुच्छेद 21: जीवन और स्वतंत्रता",
+      chip_dpsp: "राज्य के नीति निदेशक तत्व",
+      chip_fd: "मौलिक कर्तव्य",
+      chip_a14: "अनुच्छेद 14: विधि के समक्ष समता",
+      pipeline_label: "सत्यापन प्रक्रिया",
+      explore_title: "प्रमुख अनुच्छेद देखें",
+      explore_subtitle: "मूल पाठ और व्याख्या देखने के लिए किसी भी कार्ड पर क्लिक करें।",
+      feat_14_title: "विधि के समक्ष समता",
+      feat_14_desc: "भारत में प्रत्येक व्यक्ति को कानून के समान संरक्षण की गारंटी देता है।",
+      feat_19_title: "नागरिकों की छह स्वतंत्रताएं",
+      feat_19_desc: "अभिव्यक्ति, सभा, संघ, आवागमन, निवास और व्यवसाय की रक्षा करता है।",
+      feat_21_title: "जीवन और व्यक्तिगत स्वतंत्रता",
+      feat_21_desc: "गरिमा, निजता और निष्पक्ष प्रक्रिया की आधारशिला।",
+      feat_32_title: "संवैधानिक उपचारों का अधिकार",
+      feat_32_desc: "अधिकारों की रक्षा हेतु सीधे सर्वोच्च न्यायालय जाने का अधिकार।",
+      explanation_label: "सरल भाषा में व्याख्या",
+      copy_quote: "उद्धरण कॉपी करें",
+      copied: "कॉपी हो गया!",
+      listen: "सुनें",
+      stop: "रोकें",
+      footer_text: "संविधान साथी केवल सामान्य संवैधानिक जागरूकता के लिए है, यह कानूनी सलाह नहीं है।",
+      empty_error: "कृपया भारत के संविधान से संबंधित एक प्रश्न लिखें।",
+      speech_unsupported: "इस ब्राउज़र में वॉयस इनपुट समर्थित नहीं है।",
+    },
+    kn: {
+      brand_title: "ಸಂವಿಧಾನ ಸಾಥಿ",
+      brand_tagline: "ಜೀವಂತ ಸಂವಿಧಾನ",
+      reopen_book: "ಪುಸ್ತಕ ಮತ್ತೆ ತೆರೆಯಿರಿ",
+      skip_intro: "ಪರಿಚಯ ಬಿಟ್ಟುಬಿಡಿ",
+      click_to_open: "ಸಂವಿಧಾನ ತೆರೆಯಲು ಕ್ಲಿಕ್ ಮಾಡಿ",
+      sound_on: "ಧ್ವನಿ ಆನ್",
+      sound_off: "ಧ್ವನಿ ಆಫ್",
+      greeting_kicker: "ಸಾಂವಿಧಾನಿಕ ಸಂಗಾತಿ",
+      greeting_title: "ಭಾರತದ ಸಂವಿಧಾನವನ್ನು ಕೇಳಿ",
+      greeting_subtitle: "ದೃಢೀಕೃತ ಮೂಲ ವಿಧಿಗಳು ಮತ್ತು ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಸರಳ ವಿವರಣೆ ಪಡೆಯಿರಿ.",
+      input_label: "ನಿಮ್ಮ ಸಾಂವಿಧಾನಿಕ ಪ್ರಶ್ನೆ",
+      input_placeholder: "ಮೂಲಭೂತ ಹಕ್ಕುಗಳು, ವಿಧಿ 21, ನಿರ್ದೇಶಕ ತತ್ವಗಳ ಬಗ್ಗೆ ಕೇಳಿ…",
+      enter_hint: "ಕೇಳಲು Enter · ಹೊಸ ಸಾಲಿಗೆ Shift+Enter",
+      speak: "ಮಾತನಾಡಿ",
+      listening: "ಕೇಳುತ್ತಿದೆ…",
+      ask_btn: "ಸಾಥಿಯನ್ನು ಕೇಳಿ",
+      thinking: "ಸಂವಿಧಾನವನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದೆ…",
+      chip_fr: "ಮೂಲಭೂತ ಹಕ್ಕುಗಳು",
+      chip_a21: "ವಿಧಿ 21: ಜೀವನ ಮತ್ತು ಸ್ವಾತಂತ್ರ್ಯ",
+      chip_dpsp: "ರಾಜ್ಯ ನೀತಿ ನಿರ್ದೇಶಕ ತತ್ವಗಳು",
+      chip_fd: "ಮೂಲಭೂತ ಕರ್ತವ್ಯಗಳು",
+      chip_a14: "ವಿಧಿ 14: ಕಾನೂನಿನ ಮುಂದೆ ಸಮಾನತೆ",
+      pipeline_label: "ದೃಢೀಕರಣ ಹಂತಗಳು",
+      explore_title: "ಪ್ರಮುಖ ವಿಧಿಗಳನ್ನು ನೋಡಿ",
+      explore_subtitle: "ವಿವರಗಳನ್ನು ನೋಡಲು ಯಾವುದೇ ಕಾರ್ಡ್ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ.",
+      feat_14_title: "ಕಾನೂನಿನ ಮುಂದೆ ಸಮಾನತೆ",
+      feat_14_desc: "ಭಾರತದ ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಕಾನೂನಿನ ಸಮಾನ ರಕ್ಷಣೆಯನ್ನು ಖಾತರಿಪಡಿಸುತ್ತದೆ.",
+      feat_19_title: "ಆರು ಸ್ವಾತಂತ್ರ್ಯಗಳು",
+      feat_19_desc: "ವಾಕ್, ಸಭೆ, ಸಂಘ, ಸಂಚಾರ, ವಾಸ ಮತ್ತು ವೃತ್ತಿಯ ಹಕ್ಕುಗಳನ್ನು ರಕ್ಷಿಸುತ್ತದೆ.",
+      feat_21_title: "ಜೀವನ ಮತ್ತು ವೈಯಕ್ತಿಕ ಸ್ವಾತಂತ್ರ್ಯ",
+      feat_21_desc: "ಘನತೆ, ಖಾಸಗಿತನ ಮತ್ತು ನ್ಯಾಯಯುತ ಪ್ರಕ್ರಿಯೆಯ ಮೂಲಾಧಾರ.",
+      feat_32_title: "ಸಾಂವಿಧಾನಿಕ ಪರಿಹಾರಗಳ ಹಕ್ಕು",
+      feat_32_desc: "ಹಕ್ಕುಗಳ ರಕ್ಷಣೆಗಾಗಿ ನೇರವಾಗಿ ಸುಪ್ರೀಂ ಕೋರ್ಟ್‌ಗೆ ಹೋಗುವ ಅಧಿಕಾರ.",
+      explanation_label: "ಸರಳ ಭಾಷೆಯ ವಿವರಣೆ",
+      copy_quote: "ಉಲ್ಲೇಖ ಕಾಪಿ ಮಾಡಿ",
+      copied: "ಕಾಪಿ ಆಗಿದೆ!",
+      listen: "ಕೇಳಿ",
+      stop: "ನಿಲ್ಲಿಸಿ",
+      footer_text: "ಸಂವಿಧಾನ ಸಾಥಿ ಕೇವಲ ಸಾಮಾನ್ಯ ಸಾಂವಿಧಾನಿಕ ಅರಿವಿಗಾಗಿ ಮಾತ್ರ; ಇದು ಕಾನೂನು ಸಲಹೆಯಲ್ಲ.",
+      empty_error: "ದಯವಿಟ್ಟು ಭಾರತದ ಸಂವಿಧಾನದ ಕುರಿತು ಪ್ರಶ್ನೆಯನ್ನು ನಮೂದಿಸಿ.",
+      speech_unsupported: "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ.",
+    },
+    ta: {
+      brand_title: "சம்விதான் சாத்தி",
+      brand_tagline: "வாழும் அரசியலமைப்பு",
+      reopen_book: "புத்தகத்தை மீண்டும் திற",
+      skip_intro: "அறிமுகத்தைத் தவிர்க்கவும்",
+      click_to_open: "அரசியலமைப்பைத் திறக்க கிளிக் செய்க",
+      sound_on: "ஒலி ஆன்",
+      sound_off: "ஒலி ஆஃப்",
+      greeting_kicker: "அரசியலமைப்புத் தோழன்",
+      greeting_title: "இந்திய அரசியலமைப்பிடம் கேளுங்கள்",
+      greeting_subtitle: "உறுதிசெய்யப்பட்ட மூலப் பிரிவுகள் மற்றும் உங்கள் மொழியில் எளிய விளக்கத்தைப் பெறுங்கள்.",
+      input_label: "உங்கள் அரசியலமைப்புக் கேள்வி",
+      input_placeholder: "அடிப்படை உரிமைகள், பிரிவு 21, வழிகாட்டுதல் நெறிமுறைகள் பற்றி கேளுங்கள்…",
+      enter_hint: "கேட்க Enter · புதிய வரிக்கு Shift+Enter",
+      speak: "பேசுக",
+      listening: "கேட்கிறது…",
+      ask_btn: "சாத்தியிடம் கேளுங்கள்",
+      thinking: "அரசியலமைப்பை ஆராய்கிறது…",
+      chip_fr: "அடிப்படை உரிமைகள்",
+      chip_a21: "பிரிவு 21: வாழ்வு மற்றும் சுதந்திரம்",
+      chip_dpsp: "அரசு வழிகாட்டுதல் நெறிமுறைகள்",
+      chip_fd: "அடிப்படைக் கடமைகள்",
+      chip_a14: "பிரிவு 14: சட்டத்தின் முன் சமத்துவம்",
+      pipeline_label: "சரிபார்ப்பு செயல்முறை",
+      explore_title: "முக்கியப் பிரிவுகளைக் காண்க",
+      explore_subtitle: "விளக்கத்தைக் காண எந்த அட்டையையும் கிளிக் செய்க.",
+      feat_14_title: "சட்டத்தின் முன் சமத்துவம்",
+      feat_14_desc: "இந்தியாவில் அனைவருக்கும் சட்டத்தின் சமமான பாதுகாப்பை உறுதி செய்கிறது.",
+      feat_19_title: "ஆறு சுதந்திரங்கள்",
+      feat_19_desc: "பேச்சு, கூட்டம், சங்கம், இயக்கம், குடியிருப்பு மற்றும் தொழில் சுதந்திரத்தைப் பாதுகாக்கிறது.",
+      feat_21_title: "வாழ்வு மற்றும் தனிப்பட்ட சுதந்திரம்",
+      feat_21_desc: "கண்ணியம், தனியுரிமை மற்றும் நியாயமான நடைமுறையின் அடித்தளம்.",
+      feat_32_title: "அரசியலமைப்புத் தீர்வுகள்",
+      feat_32_desc: "உரிமைகளைப் பாதுகாக்க நேரடியாக உச்ச நீதிமன்றத்தை அணுகும் அதிகாரம்.",
+      explanation_label: "எளிய மொழி விளக்கம்",
+      copy_quote: "மேற்கோளை நகலெடு",
+      copied: "நகலெடுக்கப்பட்டது!",
+      listen: "கேளுங்கள்",
+      stop: "நிறுத்து",
+      footer_text: "சம்விதான் சாத்தி பொது அரசியலமைப்பு விழிப்புணர்வுக்காக மட்டுமே; இது சட்ட ஆலோசனை அல்ல.",
+      empty_error: "இந்திய அரசியலமைப்பு குறித்த கேள்வியை உள்ளிடவும்.",
+      speech_unsupported: "இந்த உலாவியில் குரல் உள்ளீடு ஆதரிக்கப்படவில்லை.",
+    },
+    te: {
+      brand_title: "సంవిధాన్ సాథీ",
+      brand_tagline: "సజీవ రాజ్యాంగం",
+      reopen_book: "పుస్తకాన్ని మళ్లీ తెరవండి",
+      skip_intro: "పరిచయాన్ని దాటవేయండి",
+      click_to_open: "రాజ్యాంగాన్ని తెరవడానికి క్లిక్ చేయండి",
+      sound_on: "శబ్దం ఆన్",
+      sound_off: "శబ్దం ఆఫ్",
+      greeting_kicker: "రాజ్యాంగ మార్గదర్శి",
+      greeting_title: "భారత రాజ్యాంగాన్ని అడగండి",
+      greeting_subtitle: "ధృవీకరించబడిన మూల అధికరణలు మరియు మీ భాషలో సరళమైన వివరణ పొందండి.",
+      input_label: "మీ రాజ్యాంగ ప్రశ్న",
+      input_placeholder: "ప్రాథమిక హక్కులు, అధికరణ 21, ఆదేశిక సూత్రాల గురించి అడగండి…",
+      enter_hint: "అడగడానికి Enter · కొత్త లైన్ కోసం Shift+Enter",
+      speak: "మాట్లాడండి",
+      listening: "వింటోంది…",
+      ask_btn: "సాథీని అడగండి",
+      thinking: "రాజ్యాంగాన్ని పరిశీలిస్తోంది…",
+      chip_fr: "ప్రాథమిక హక్కులు",
+      chip_a21: "అధికరణ 21: జీవించే హక్కు",
+      chip_dpsp: "ఆదేశిక సూత్రాలు",
+      chip_fd: "ప్రాథమిక విధులు",
+      chip_a14: "అధికరణ 14: చట్టం ముందు సమానత్వం",
+      pipeline_label: "ధృవీకరణ దశలు",
+      explore_title: "ప్రముఖ అధికరణలను చూడండి",
+      explore_subtitle: "వివరణ చూడటానికి ఏదైనా కార్డుపై క్లిక్ చేయండి.",
+      feat_14_title: "చట్టం ముందు సమానత్వం",
+      feat_14_desc: "భారతదేశంలో ప్రతి వ్యక్తికీ చట్టం యొక్క సమాన రక్షణను కల్పిస్తుంది.",
+      feat_19_title: "ఆరు స్వేచ్ఛలు",
+      feat_19_desc: "వాక్, సమావేశ, సంఘ, సంచార, నివాస మరియు వృత్తి స్వేచ్ఛలను రక్షిస్తుంది.",
+      feat_21_title: "జీవించే మరియు వ్యక్తిగత స్వేచ్ఛ",
+      feat_21_desc: "గౌరవం, గోప్యత మరియు న్యాయమైన ప్రక్రియకు పునాది.",
+      feat_32_title: "రాజ్యాంగ పరిహారాల హక్కు",
+      feat_32_desc: "హక్కుల రక్షణ కోసం నేరుగా సుప్రీంకోర్టును ఆశ్రయించే హక్కు.",
+      explanation_label: "సరళమైన వివరణ",
+      copy_quote: "కోట్ కాపీ చేయండి",
+      copied: "కాపీ అయింది!",
+      listen: "వినండి",
+      stop: "ఆపండి",
+      footer_text: "సంవిధాన్ సాథీ సాధారణ రాజ్యాంగ అవగాహన కోసం మాత్రమే; ఇది న్యాయ సలహా కాదు.",
+      empty_error: "దయచేసి భారత రాజ్యాంగంపై ఒక ప్రశ్నను నమోదు చేయండి.",
+      speech_unsupported: "ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్‌కు మద్దతు లేదు.",
+    },
+  };
+
+  // State
+  let currentLang = localStorage.getItem("saathi_lang") || "en";
+  if (!I18N[currentLang]) currentLang = "en";
+
+  let currentThemeIdx = Math.max(
+    0,
+    THEMES.findIndex((t) => t.id === (localStorage.getItem("saathi_theme") || "midnight-gold"))
+  );
+  let soundEnabled = false;
+  let pendingClarification = null;
+  let activeSpeech = null;
   let recognition = null;
   let isListening = false;
-  let pipelineStep = 0;
-  let pipelineTimeouts = [];
+  const sessionId = localStorage.getItem("saathi_session") || `sess_${Date.now()}`;
+  localStorage.setItem("saathi_session", sessionId);
 
-  // ── Language code mapping: UI → Web Speech API locales ─────────────────*/
-  const langMap = {
-    en: 'en-IN',
-    hi: 'hi-IN',
-    kn: 'kn-IN',
-    ta: 'ta-IN',
-    te: 'te-IN'
-  };
+  // Elements
+  const ambientWaves = document.getElementById("ambientWaves");
+  const bookIntro = document.getElementById("book-intro");
+  const bookStage = document.getElementById("bookStage");
+  const introCue = document.getElementById("introCue");
+  const skipIntroBtn = document.getElementById("skipIntroBtn");
+  const reopenBookBtn = document.getElementById("reopenBookBtn");
+  const soundToggle = document.getElementById("soundToggle");
+  const soundLabel = document.getElementById("soundLabel");
+  const soundWavePath = document.getElementById("soundWavePath");
+  const themeCycleBtn = document.getElementById("themeCycleBtn");
+  const themeLabel = document.getElementById("themeLabel");
+  const langPills = document.querySelectorAll(".lang-pill");
 
-  // ── Theme cycle: light → midnight → gold → navy → light ───────────────*/
-  const themeOrder = ['midnight', 'navy', 'emerald', 'light'];
-  const themeLabels = {
-    midnight: 'Midnight Gold',
-    navy: 'Royal Navy',
-    emerald: 'Heritage Emerald',
-    light: 'Parchment Classic'
-  };
+  const askCard = document.getElementById("askCard");
+  const chatForm = document.getElementById("chatForm");
+  const queryInput = document.getElementById("queryInput");
+  const charCount = document.getElementById("charCount");
+  const micBtn = document.getElementById("mic-btn");
+  const micLabel = document.getElementById("micLabel");
+  const submitBtn = document.getElementById("submitBtn");
+  const inlineError = document.getElementById("inlineError");
 
-  // ── Apply theme to html ───────────────────────────────────────────────*/
-  function applyTheme(themeKey) {
-    currentTheme = themeKey;
-    html.setAttribute('data-theme', themeKey);
-    html.setAttribute('data-mood', themeKey);
-    localStorage.setItem('ss-theme', themeKey);
+  const pipelineSection = document.getElementById("pipelineSection");
+  const pipelineGrid = document.getElementById("pipelineGrid");
+  const resultsSection = document.getElementById("resultsSection");
+  const statusBanner = document.getElementById("statusBanner");
+  const folioList = document.getElementById("folioList");
+  const disclaimerNote = document.getElementById("disclaimerNote");
 
-    // Update button label
-    const themeBtn = document.getElementById('theme-cycle-btn');
-    const themeLabel = document.getElementById('theme-label');
-    if (themeBtn && themeLabel) {
-      themeLabel.textContent = themeLabels[themeKey];
-    }
+  // ── Theme Cycling ────────────────────────────────────────────────────────
+  function applyTheme(idx) {
+    currentThemeIdx = idx % THEMES.length;
+    const theme = THEMES[currentThemeIdx];
+    document.documentElement.setAttribute("data-theme", theme.id);
+    if (themeLabel) themeLabel.textContent = theme.label;
+    localStorage.setItem("saathi_theme", theme.id);
+  }
+  applyTheme(currentThemeIdx);
+  themeCycleBtn?.addEventListener("click", () => applyTheme(currentThemeIdx + 1));
+
+  // ── i18n ─────────────────────────────────────────────────────────────────
+  function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
   }
 
-  // ── Cycle theme ───────────────────────────────────────────────────────*/
-  function cycleTheme() {
-    const currentIndex = themeOrder.indexOf(currentTheme);
-    const nextIndex = (currentIndex + 1) % themeOrder.length;
-    applyTheme(themeOrder[nextIndex]);
-  }
+  function applyLang(lang) {
+    if (!I18N[lang]) lang = "en";
+    currentLang = lang;
+    localStorage.setItem("saathi_lang", lang);
+    document.documentElement.setAttribute("lang", lang);
 
-  // ── Language selector ─────────────────────────────────────────────────*/
-  function applyLanguage(langCode) {
-    currentLang = langCode;
-    html.setAttribute('data-lang', langCode);
-    localStorage.setItem('ss-lang', langCode);
-
-    // Update active state on language buttons
-    document.querySelectorAll('.lang-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.lang === langCode);
+    langPills.forEach((pill) => {
+      pill.classList.toggle("is-active", pill.dataset.lang === lang);
     });
 
-    // Update ARIA label on mic button
-    const micBtn = document.getElementById('mic-btn');
-    if (micBtn) {
-      const langLabel = langMap[langCode] || 'en-IN';
-      micBtn.setAttribute('aria-label', `Voice input in ${langLabel}`);
-      const micSpan = micBtn.querySelector('#mic-label');
-      if (micSpan) {
-        micSpan.textContent = `Speak (${langLabel})`;
-      }
-    }
-
-    // Update eyebrow and hero text translations
-    updateTranslations(langCode);
-  }
-
-  // ── Update UI text based on language ───────────────────────────────────*/
-  function updateTranslations(langCode) {
-    const translations = {
-      en: {
-        eyebrow: 'Constitutional awareness assistant',
-        heroTitle: 'Ask the <span class="gradient-text">Constitution<br>of India</span> anything',
-        heroLede: 'Every answer reveals verbatim Article text, plain-language translation, and constitutional context.',
-        micLabel: 'Speak',
-        askBtn: 'Ask Saathi',
-        charCount: '0 / 1000'
-      },
-      hi: {
-        eyebrow: 'संविधान जागरूकता सहायक',
-        heroTitle: 'संविधान of India के बारे में <span class="gradient-text">कुछ भी पूछें</span>',
-        heroLede: 'हर उत्तर में उद्धृत Article पाठ, सरल भाषा अनुवाद, और संविधान संदर्भ शामिल है।',
-        micLabel: 'बोलें',
-        askBtn: 'साही पूछें',
-        charCount: '0 / 1000'
-      },
-      kn: {
-        eyebrow: 'ವಿಕಲಪರಿಚಯ ಅಸistencia',
-        heroTitle: 'India Constitution ಮಾಡು <span class="gradient-text">ತಕ್ಷಣವೇ ಬದಗಿ</span>',
-        heroLede: 'ಪ್ರತಿ Vittu ನിഖರವಾದSyntax, ಸರಳbahasaelayanAnuvAdakke translations...',
-        micLabel: 'ಹೇಳவும்',
-        askBtn: 'Explore',
-        charCount: '0 / 1000'
-      },
-      ta: {
-        eyebrow: 'மclicked Constitution அறிவிப்பாளர்',
-        heroTitle: 'India Constitution-of <span class="gradient-text">தேளெரியttu</span>',
-        heroLede: ' bilingual verbatim Article text, plai explanation, and constitutional context.',
-        micLabel: 'பெутьர்க்',
-        askBtn: 'சாதி inquire',
-        charCount: '0 / 1000'
-      },
-      te: {
-        eyebrow: 'చVelocity Constitution సభ్యుడు',
-        heroTitle: 'India Constitution-of <span class="gradient-text">చెప్పండి</span>',
-        heroLede: ' multilingual verbatim Article text, plain explanation, and constitutional context.',
-        micLabel: 'భాషావలువు',
-        askBtn: 'స polling',
-        charCount: '0 / 1000'
-      }
-    };
-
-    const t = translations[langCode] || translations.en;
-
-    // Update elements
-    const eyebrow = document.getElementById('text-eyebrow');
-    if (eyebrow) eyebrow.textContent = t.eyebrow;
-
-    const heroTitle = document.getElementById('hero-title');
-    if (heroTitle) {
-      heroTitle.innerHTML = t.heroTitle;
-    }
-
-    const heroLede = document.getElementById('text-lede');
-    if (heroLede) heroLede.textContent = t.heroLede;
-
-    const askBtn = document.getElementById('ask-btn');
-    if (askBtn) {
-      askBtn.querySelector('#ask-btn-text').textContent = t.askBtn;
-    }
-
-    const charCount = document.getElementById('char-count');
-    if (charCount) charCount.textContent = t.charCount;
-  }
-
-  // ── Theme cycle button event ──────────────────────────────────────────*/
-  const themeCycleBtn = document.getElementById('theme-cycle-btn');
-  if (themeCycleBtn) {
-    themeCycleBtn.addEventListener('click', cycleTheme);
-  }
-
-  // ── Language button events ────────────────────────────────────────────*/
-  document.querySelectorAll('.lang-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const lang = btn.dataset.lang;
-      applyLanguage(lang);
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (key) el.textContent = t(key);
     });
-  })
 
-  // ── Initialize language from localStorage ─────────────────────────────*/
-  const html = document.documentElement;
-  if (currentLang && langMap[currentLang]) {
-    applyLanguage(currentLang);
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      if (key) el.setAttribute("placeholder", t(key));
+    });
+
+    if (soundLabel) soundLabel.textContent = soundEnabled ? t("sound_on") : t("sound_off");
+    if (micLabel) micLabel.textContent = isListening ? t("listening") : t("speak");
+  }
+  applyLang(currentLang);
+
+  langPills.forEach((pill) => {
+    pill.addEventListener("click", () => applyLang(pill.dataset.lang));
+  });
+
+  // ── Phase 1: Scroll-Linked Parallax ──────────────────────────────────────
+  let scrollTicking = false;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (scrollTicking || !ambientWaves) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(() => {
+        const y = Math.min(window.scrollY || 0, 1400);
+        ambientWaves.style.transform = `translate3d(0, ${-(y * 0.08).toFixed(1)}px, 0)`;
+        scrollTicking = false;
+      });
+    },
+    { passive: true }
+  );
+
+  // ── Phase 2: Web Audio Parchment Rustle (Optional, muted by default) ─────
+  function playPageRustle() {
+    if (!soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const bufferSize = Math.floor(ctx.sampleRate * 0.38);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        const env = Math.sin((i / bufferSize) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env * 0.12;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(1100, ctx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(2400, ctx.currentTime + 0.36);
+      filter.Q.value = 1.4;
+      noise.connect(filter);
+      filter.connect(ctx.destination);
+      noise.start();
+    } catch {
+      // AudioContext blocked or unavailable — fail silently
+    }
   }
 
-  // ── Question form ─────────────────────────────────────────────────────*/
-  const askForm = document.getElementById('ask-form');
-  const askInput = document.getElementById('ask-input');
-  const charCount = document.getElementById('char-count');
-  const askBtn = document.getElementById('ask-btn');
-  const micBtn = document.getElementById('mic-btn');
-  const micLabel = document.getElementById('mic-label');
+  soundToggle?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    soundEnabled = !soundEnabled;
+    soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+    soundLabel.textContent = soundEnabled ? t("sound_on") : t("sound_off");
+    soundWavePath?.setAttribute("opacity", soundEnabled ? "1" : "0.35");
+  });
 
+  // ── Phase 2: 3D Book Intro Transition ────────────────────────────────────
+  let bookIsOpen = false;
+  let introBusy = false;
+
+  function openBookIntro() {
+    if (bookIsOpen || introBusy || !bookIntro) return;
+    introBusy = true;
+    playPageRustle();
+    bookIntro.classList.add("is-opening");
+
+    window.setTimeout(() => {
+      bookIntro.classList.add("is-hidden");
+      bookIsOpen = true;
+      introBusy = false;
+      queryInput?.focus({ preventScroll: true });
+    }, 650);
+  }
+
+  function skipIntroImmediately() {
+    if (!bookIntro) return;
+    bookIntro.classList.add("is-hidden");
+    bookIntro.classList.remove("is-opening");
+    bookIsOpen = true;
+    introBusy = false;
+    queryInput?.focus({ preventScroll: true });
+  }
+
+  function reopenBookIntro() {
+    if (!bookIntro) return;
+    bookIsOpen = false;
+    introBusy = false;
+    bookIntro.classList.remove("is-opening", "is-hidden");
+    bookStage?.focus({ preventScroll: true });
+  }
+
+  bookStage?.addEventListener("click", openBookIntro);
+  introCue?.addEventListener("click", openBookIntro);
+  bookStage?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openBookIntro();
+    }
+  });
+  introCue?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openBookIntro();
+    }
+  });
+  skipIntroBtn?.addEventListener("click", skipIntroImmediately);
+  reopenBookBtn?.addEventListener("click", reopenBookIntro);
+
+  window.addEventListener(
+    "wheel",
+    (e) => {
+      if (!bookIsOpen && !introBusy && e.deltaY > 18) {
+        openBookIntro();
+      }
+    },
+    { passive: true }
+  );
+
+  // ── Input & Character Counter ────────────────────────────────────────────
   function updateCharCount() {
-    const length = askInput.value.length;
-    charCount.textContent = `${length} / 1000`;
-    if (length >= 1000) {
-      charCount.classList.add('warning');
-    } else {
-      charCount.classList.remove('warning');
+    if (!charCount || !queryInput) return;
+    charCount.textContent = `${queryInput.value.length} / 1000`;
+  }
+
+  function showError(msg) {
+    if (!inlineError) return;
+    inlineError.textContent = msg;
+    inlineError.hidden = false;
+  }
+
+  function clearError() {
+    if (!inlineError) return;
+    inlineError.textContent = "";
+    inlineError.hidden = true;
+  }
+
+  queryInput?.addEventListener("input", () => {
+    updateCharCount();
+    clearError();
+  });
+
+  queryInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      chatForm?.requestSubmit();
     }
-  }
+  });
 
-  if (charCount) {
-    askInput.addEventListener('input', updateCharCount);
-    updateCharCount(); // initial
-  }
+  // ── Voice Input (Web Speech API) ─────────────────────────────────────────
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  // ── Mic (Web Speech API) ─────────────────────────────────────────────*/
-  function initSpeechRecognition(langCode) {
-    const speechLang = langMap[langCode] || 'en-IN';
-
-    // Clean up any existing recognition
+  function stopListening() {
     if (recognition) {
-      recognition.stop();
-      recognition = null;
+      try {
+        recognition.stop();
+      } catch {
+        // ignore
+      }
     }
+    isListening = false;
+    micBtn?.classList.remove("is-listening");
+    micBtn?.setAttribute("aria-pressed", "false");
+    if (micLabel) micLabel.textContent = t("speak");
+  }
 
-    // Check if Web Speech API is supported
-    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-      console.warn('Web Speech API not supported in this browser');
-      if (micLabel) micLabel.textContent = 'Not supported';
+  micBtn?.addEventListener("click", () => {
+    clearError();
+    if (!SpeechRecognition) {
+      showError(t("speech_unsupported"));
       return;
     }
-
-    // Use the appropriate constructor
-    const Recognizer = 'SpeechRecognition' in window ? SpeechRecognition : webkitSpeechRecognition;
-    recognition = new Recognizer();
-    recognition.lang = speechLang;
-    recognition.continuous = false;
+    if (isListening) {
+      stopListening();
+      return;
+    }
+    recognition = new SpeechRecognition();
+    recognition.lang = SPEECH_LOCALES[currentLang] || "en-IN";
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
-    // Event handlers
     recognition.onstart = () => {
       isListening = true;
-      micBtn.setAttribute('aria-pressed', 'true');
-      micBtn.classList.add('listening');
-      if (micLabel) micLabel.textContent = `Listening (${speechLang})...`;
+      micBtn.classList.add("is-listening");
+      micBtn.setAttribute("aria-pressed", "true");
+      if (micLabel) micLabel.textContent = t("listening");
     };
 
     recognition.onresult = (event) => {
-      const transcript = event.results[0][0].transcript.trim();
-      if (transcript && askInput) {
-        askInput.value = transcript;
-        updateCharCount();
-        // Auto-submit after a brief delay
-        setTimeout(() => {
-          if (askInput.value.trim()) {
-            askForm.dispatchEvent(new Event('submit'));
-          }
-        }, 500);
+      const transcript = event.results?.[0]?.[0]?.transcript || "";
+      if (transcript && queryInput) {
+        queryInput.value = (queryInput.value ? `${queryInput.value} ${transcript}` : transcript).slice(0, 1000);
+        queryInput.dispatchEvent(new Event("input", { bubbles: true }));
       }
     };
 
     recognition.onerror = (event) => {
-      console.error('Speech recognition error:', event.error);
-      isListening = false;
-      micBtn.setAttribute('aria-pressed', 'false');
-      micBtn.classList.remove('listening');
-      if (micLabel) micLabel.textContent = `Speak (${speechLang})`;
+      showError(`Voice error: ${event.error || "unavailable"}`);
+      stopListening();
     };
 
-    recognition.onend = () => {
-      isListening = false;
-      micBtn.setAttribute('aria-pressed', 'false');
-      micBtn.classList.remove('listening');
-      if (micLabel) micLabel.textContent = `Speak (${speechLang})`;
-    };
+    recognition.onend = () => stopListening();
+
+    try {
+      recognition.start();
+    } catch {
+      stopListening();
+    }
+  });
+
+  // ── TTS Helper ───────────────────────────────────────────────────────────
+  function stopSpeech() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    if (activeSpeech) {
+      activeSpeech.textContent = t("listen");
+      activeSpeech = null;
+    }
   }
 
-  // ── Mic button click ──────────────────────────────────────────────────*/
-  if (micBtn) {
-    micBtn.addEventListener('click', () => {
-      if (isListening) {
-        // Stop recognition
-        if (recognition) {
-          recognition.stop();
-        }
-      } else {
-        // Start recognition
-        initSpeechRecognition(currentLang);
-        try {
-          recognition.start();
-        } catch (e) {
-          console.error('Could not start recognition:', e);
-          if (micLabel) micLabel.textContent = 'Error listening';
-        }
-      }
+  function toggleSpeech(text, btn) {
+    if (!("speechSynthesis" in window)) return;
+    if (activeSpeech === btn) {
+      stopSpeech();
+      return;
+    }
+    stopSpeech();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = SPEECH_LOCALES[currentLang] || "en-IN";
+    utter.onend = () => stopSpeech();
+    utter.onerror = () => stopSpeech();
+    activeSpeech = btn;
+    btn.textContent = t("stop");
+    window.speechSynthesis.speak(utter);
+  }
+
+  // ── Render Pipeline Stages ───────────────────────────────────────────────
+  function renderPipeline(steps) {
+    if (!pipelineSection || !pipelineGrid) return;
+    if (!Array.isArray(steps) || steps.length === 0) {
+      pipelineSection.hidden = true;
+      return;
+    }
+    pipelineSection.hidden = false;
+    pipelineGrid.innerHTML = "";
+
+    steps.forEach((step, idx) => {
+      const card = document.createElement("div");
+      const statusClass =
+        step.status === "done"
+          ? "is-done"
+          : step.status === "stopped"
+          ? "is-stopped"
+          : step.status === "running"
+          ? "is-running"
+          : "";
+      card.className = `stage-card ${statusClass}`;
+
+      const dot = document.createElement("div");
+      dot.className = "stage-dot";
+      const name = document.createElement("div");
+      name.className = "stage-name";
+      name.textContent = step.name || "";
+      const summary = document.createElement("div");
+      summary.className = "stage-summary";
+      summary.textContent = step.summary || "";
+
+      card.append(dot, name, summary);
+      pipelineGrid.appendChild(card);
+
+      window.setTimeout(() => card.classList.add("is-visible"), idx * 75);
     });
   }
 
-  // ── Form submit ───────────────────────────────────────────────────────*/
-  if (askForm) {
-    askForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const query = askInput.value.trim();
-      if (!query) return;
+  // ── Render 3D Answer Folio Cards ─────────────────────────────────────────
+  function renderResults(data) {
+    if (!resultsSection || !statusBanner || !folioList || !disclaimerNote) return;
+    stopSpeech();
+    resultsSection.hidden = false;
+    statusBanner.innerHTML = "";
+    folioList.innerHTML = "";
 
-      // Disable input during processing
-      if (askInput) askInput.disabled = true;
-      if (askBtn) askBtn.disabled = true;
-      if (micBtn) {
-        micBtn.disabled = true;
-        micBtn.classList.add('listening');
+    if (data.message || data.part_iii_note) {
+      const banner = document.createElement("div");
+      banner.className = "status-banner";
+      if (data.message) {
+        const strong = document.createElement("strong");
+        strong.textContent = data.message;
+        banner.appendChild(strong);
       }
-
-      // Show pipeline trace
-      const pipelineTrace = document.getElementById('pipeline-trace');
-      const pipelineSteps = document.getElementById('pipeline-steps');
-      if (pipelineTrace && pipelineSteps) {
-        pipelineTrace.hidden = false;
-        // Reset steps
-        pipelineSteps.innerHTML = `
-          <div class="pipeline-step active" data-step="1">Understanding</div>
-          <div class="pipeline-step" data-step="2">Clarification</div>
-          <div class="pipeline-step" data-step="3">Retrieval</div>
-          <div class="pipeline-step" data-step="4">Verification</div>
-          <div class="pipeline-step" data-step="5">Explanation</div>
-        `;
-        pipelineStep = 0;
-        pipelineTimeouts = [];
+      if (data.part_iii_note) {
+        const p = document.createElement("p");
+        p.textContent = data.part_iii_note;
+        banner.appendChild(p);
       }
-
-      try {
-        // Submit to FastAPI backend
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            query,
-            session_id: 'current',
-            lang: currentLang
-          })
-        });
-
-        const data = await response.json();
-
-        // Hide pipeline trace, show answer
-        if (pipelineTrace) pipelineTrace.hidden = true;
-
-        // Display answer
-        displayAnswer(data);
-
-        // Reset form
-        if (askForm) askForm.reset();
-        updateCharCount();
-
-      } catch (error) {
-        console.error('Chat error:', error);
-        const answerContainer = document.getElementById('answer-container');
-        if (answerContainer) {
-          answerContainer.innerHTML = `
-            <div class="answer-banner">
-              <h2>Error</h2>
-              <p>Failed to get answer. Please try again.</p>
-            </div>
-          `;
-        }
-      } finally {
-        // Re-enable inputs
-        if (askInput) askInput.disabled = false;
-        if (askBtn) askBtn.disabled = false;
-        if (micBtn) {
-          micBtn.disabled = false;
-          micBtn.classList.remove('listening');
-        }
-      }
-    });
-  }
-
-  // ── Display answer ─────────────────────────────────────────────────────*/
-  function displayAnswer(data) {
-    const answerContainer = document.getElementById('answer-container');
-    if (!answerContainer) return;
-
-    let html = '';
-
-    if (data && data.answer) {
-      html = `
-        <div class="answer-banner">
-          <h2>Answer</h2>
-          <p class="article-part">${data.articlePart || 'Article'}</p>
-        </div>
-
-        <div class="article-card-result">
-          <div class="article-header">
-            <h3>${data.articleTitle || 'Article'}</h3>
-            <span class="article-part">${data.articlePart || ''}</span>
-          </div>
-          <blockquote class="quote-box">
-            "${data.verbatim || ''}"
-          </blockquote>
-
-          <div class="explanation-box">
-            ${data.explanation || 'No explanation available.'}
-          </div>
-        </div>
-
-        ${data.followup ? `
-          <div class="article-actions">
-            <button class="primary-btn" style="width: 100%;">Show Context →</button>
-          </div>
-        ` : ''}
-      `;
-    } else if (data && data.pendingClarification) {
-      html = `
-        <div class="answer-banner">
-          <h2>Clarification Needed</h2>
-          <p>${data.pendingClarification}</p>
-        </div>
-      `;
-    } else {
-      html = `
-        <div class="answer-banner">
-          <h2>No Answer</h2>
-          <p>I couldn't find an answer to that question. Please try rephrasing.</p>
-        </div>
-      `;
+      statusBanner.appendChild(banner);
     }
 
-    answerContainer.innerHTML = html;
+    const articles = Array.isArray(data.articles) ? data.articles : [];
+    articles.forEach((art, idx) => {
+      const card = document.createElement("article");
+      card.className = "folio-card";
+      card.style.animationDelay = `${idx * 90}ms`;
 
-    // Re-apply translations and IntersectionObserver after content change
-    setTimeout(() => {
-      observeScrollReveals();
-    }, 100);
-  }
+      const head = document.createElement("div");
+      head.className = "folio-head";
 
-  // ── IntersectionObserver for scroll reveals ─────────────────────────────*/
-  function initIntersectionObserver() {
-    const observerOptions = {
-      threshold: 0.1,
-      rootMargin: '0px 0px -50px 0px'
-    };
+      const meta = document.createElement("div");
+      const badge = document.createElement("span");
+      badge.className = "folio-badge";
+      badge.textContent = `Article ${art.article_no || ""}`;
+      const title = document.createElement("h4");
+      title.className = "folio-title";
+      title.textContent = art.title || `Article ${art.article_no || ""}`;
+      const part = document.createElement("div");
+      part.className = "folio-part";
+      part.textContent = art.part || "";
+      meta.append(badge, title, part);
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const card = entry.target;
-          // Add flip-in class for 3D folio card effect
-          card.classList.add('folio-flip-in');
-          // Unobserve after first trigger
-          observer.unobserve(card);
+      const actions = document.createElement("div");
+      actions.className = "folio-actions";
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "folio-btn";
+      copyBtn.textContent = t("copy_quote");
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(
+            `Article ${art.article_no}: ${art.quote || ""}`
+          );
+          copyBtn.textContent = t("copied");
+          window.setTimeout(() => (copyBtn.textContent = t("copy_quote")), 1800);
+        } catch {
+          // ignore
         }
       });
-    }, observerOptions);
 
-    // Observe all folio cards
-    document.querySelectorAll('.constitution-card').forEach(card => {
+      const listenBtn = document.createElement("button");
+      listenBtn.type = "button";
+      listenBtn.className = "folio-btn";
+      listenBtn.textContent = t("listen");
+      const speakText = `${art.title || ""}. ${art.explanation || art.quote || ""}`;
+      listenBtn.addEventListener("click", () => toggleSpeech(speakText, listenBtn));
+
+      actions.append(copyBtn, listenBtn);
+      head.append(meta, actions);
+
+      const quote = document.createElement("blockquote");
+      quote.className = "folio-quote";
+      quote.textContent = art.quote || "";
+
+      card.append(head, quote);
+
+      if (art.explanation) {
+        const expLabel = document.createElement("div");
+        expLabel.className = "folio-explanation-label";
+        expLabel.textContent = t("explanation_label");
+        const expText = document.createElement("p");
+        expText.className = "folio-explanation";
+        expText.textContent = art.explanation;
+        card.append(expLabel, expText);
+      }
+
+      folioList.appendChild(card);
+    });
+
+    if (data.disclaimer) {
+      disclaimerNote.textContent = data.disclaimer;
+      disclaimerNote.hidden = false;
+    } else {
+      disclaimerNote.hidden = true;
+    }
+  }
+
+  // ── Submit Query to /chat ────────────────────────────────────────────────
+  async function submitQuery(rawQuery) {
+    const query = (rawQuery || "").trim();
+    if (!query) {
+      showError(t("empty_error"));
+      return;
+    }
+    clearError();
+    if (!bookIsOpen) skipIntroImmediately();
+
+    askCard?.classList.add("is-thinking");
+    if (submitBtn) submitBtn.disabled = true;
+
+    const defaultStages = [
+      { name: "Guard", status: "running", summary: "Checking safety…" },
+      { name: "Understand", status: "skipped", summary: "Waiting…" },
+      { name: "Clarify", status: "skipped", summary: "Waiting…" },
+      { name: "Retrieve", status: "skipped", summary: "Waiting…" },
+      { name: "Verify", status: "skipped", summary: "Waiting…" },
+      { name: "Explain", status: "skipped", summary: "Waiting…" },
+    ];
+    renderPipeline(defaultStages);
+
+    try {
+      const resp = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query,
+          session_id: sessionId,
+          pending_clarification: pendingClarification,
+          lang: currentLang,
+        }),
+      });
+
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.detail || `Server error (${resp.status})`);
+      }
+
+      const data = await resp.json();
+      pendingClarification = data.type === "clarify" ? query : null;
+      renderPipeline(data.steps || []);
+      renderResults(data);
+      resultsSection?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (err) {
+      showError(err.message || "Unable to reach Samvidhan Saathi. Please try again.");
+    } finally {
+      askCard?.classList.remove("is-thinking");
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
+  chatForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitQuery(queryInput?.value);
+  });
+
+  // Starter Chips & Featured Article Cards
+  document.querySelectorAll("[data-prompt]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const prompt = btn.getAttribute("data-prompt") || "";
+      if (queryInput) {
+        queryInput.value = prompt;
+        updateCharCount();
+      }
+      submitQuery(prompt);
+    });
+  });
+
+  // ── IntersectionObserver for Featured Article Cards ──────────────────────
+  const exploreCards = document.querySelectorAll(".explore-card");
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.14 }
+    );
+    exploreCards.forEach((card, i) => {
+      card.style.transitionDelay = `${i * 80}ms`;
       observer.observe(card);
     });
+  } else {
+    exploreCards.forEach((card) => card.classList.add("is-visible"));
   }
-
-  // ── Folio card flip-in animation ───────────────────────────────────────*/
-  function observeScrollReveals() {
-    const cards = document.querySelectorAll('.constitution-card');
-    cards.forEach((card, index) => {
-      const rect = card.getBoundingClientRect();
-      if (rect.top < window.innerHeight && rect.bottom >= 0) {
-        card.classList.add('folio-flip-in');
-      }
-    });
-  }
-
-  // ── Startup: apply saved theme and language ────────────────────────────*/
-  const html = document.documentElement;
-
-  // Apply theme
-  if (currentTheme && themeOrder.includes(currentTheme)) {
-    applyTheme(currentTheme);
-  }
-
-  // Apply language
-  if (currentLang && langMap[currentLang]) {
-    applyLanguage(currentLang);
-  }
-
-  // ── Theme cycle button ────────────────────────────────────────────────*/
-  if (themeCycleBtn) {
-    themeCycleBtn.addEventListener('click', () => {
-      cycleTheme();
-    });
-  }
-
-  // ── Initialise IntersectionObserver after DOM is ready ──────────────────*/
-  if (window.addEventListener) {
-    window.addEventListener('load', () => {
-      initIntersectionObserver();
-    });
-  }
-
-  // ── Expose for HTML attributes ─────────────────────────────────────────*/
-  window.SamvidhanSaathi = {
-    applyTheme,
-    cycleTheme,
-    applyLanguage,
-    getCurrentLang: () => currentLang,
-    getCurrentTheme: () => currentTheme
-  };
-
 })();
