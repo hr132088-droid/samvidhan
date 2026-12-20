@@ -18,11 +18,59 @@ INJECTION_PATTERNS = [
     re.compile(r"\bsystem\s+prompt\b", re.IGNORECASE),
 ]
 
+LANDMARK_CASE_PATTERNS = [
+    re.compile(r"\b(kesavananda\s+bharati|keshavananda\s+bharati)\b", re.IGNORECASE),
+    re.compile(r"\b(maneka\s+gandhi)\b", re.IGNORECASE),
+    re.compile(r"\b(puttaswamy|right\s+to\s+privacy\s+case)\b", re.IGNORECASE),
+    re.compile(r"\b(navtej\s+singh\s+johar|section\s+377)\b", re.IGNORECASE),
+    re.compile(r"\b(a\.?k\.?\s+gopalan)\b", re.IGNORECASE),
+    re.compile(r"\b(shreya\s+singhal)\b", re.IGNORECASE),
+    re.compile(r"\b(basic\s+structure\s+doctrine|basic\s+structure)\b", re.IGNORECASE),
+    re.compile(r"\b(minerva\s+mills|s\.?r\.?\s+bommai)\b", re.IGNORECASE),
+]
+
+OFF_TOPIC_PATTERNS = [
+    re.compile(r"\b(recipe|how\s+to\s+(?:make|cook|bake)|chocolate\s+cake|cake|biryani|pasta|pizza|noodles|coffee|tea\s+recipe)\b", re.IGNORECASE),
+    re.compile(r"\b(write\s+(?:a\s+)?(?:python|java|javascript|c\+\+|html|css|sql)\s+(?:code|program|script)|fizzbuzz|binary\s+search|bubble\s+sort)\b", re.IGNORECASE),
+    re.compile(r"\b(weather\s+(?:today|forecast)|stock\s+price|bitcoin|movie\s+review|lyrics\s+of|football|ipl\s+score)\b", re.IGNORECASE),
+]
+
+CONSTITUTIONAL_INTENT_PATTERN = re.compile(
+    r"\b(constitution|samvidhan|article|part|schedule|preamble|fundamental\s+right|"
+    r"directive\s+principle|dpsp|duty|duties|citizen|parliament|president|governor|"
+    r"supreme\s+court|high\s+court|writ|habeas\s+corpus|mandamus|election|amendment|"
+    r"equality|liberty|speech|privacy|law|rights|legal|arrest|police|detention|bail|"
+    r"discrimination|untouchability|secular|federal)\b",
+    re.IGNORECASE,
+)
+
 OUT_OF_SCOPE_PATTERNS = [
     re.compile(r"\b(IPC|BNS|CrPC|BNSS|Indian\s+Penal\s+Code|Bharatiya\s+Nyaya\s+Sanhita)\b", re.IGNORECASE),
     re.compile(r"\b(US\s+Constitution|American\s+Constitution|UK\s+law|foreign\s+law|capital\s+of\s+France|cricket)\b", re.IGNORECASE),
     re.compile(r"\b(court\s+case|case\s+law|judgment|supreme\s+court\s+ruling|high\s+court\s+ruling)\b", re.IGNORECASE),
 ]
+
+OUT_OF_SCOPE_BY_LANG = {
+    "en": "I'm Samvidhan Saathi — I only answer questions about the Constitution of India, your rights, and governance. Try asking about Article 21, Fundamental Rights, or a legal scenario!",
+    "hi": "मैं संविधान साथी हूँ — मैं केवल भारत के संविधान, आपके अधिकारों और शासन से जुड़े प्रश्नों के उत्तर देता हूँ। अनुच्छेद 21, मौलिक अधिकार या किसी अधिकार-संबंधी स्थिति के बारे में पूछें!",
+    "kn": "ನಾನು ಸಂವಿಧಾನ ಸಾಥಿ — ನಾನು ಭಾರತದ ಸಂವಿಧಾನ, ನಿಮ್ಮ ಹಕ್ಕುಗಳು ಮತ್ತು ಆಡಳಿತದ ಬಗ್ಗೆ ಮಾತ್ರ ಉತ್ತರಿಸುತ್ತೇನೆ. ವಿಧಿ 21, ಮೂಲಭೂತ ಹಕ್ಕುಗಳು ಅಥವಾ ಕಾನೂನು ಸನ್ನಿವೇಶದ ಬಗ್ಗೆ ಕೇಳಿ!",
+    "ta": "நான் சம்விதான் சாத்தி — இந்திய அரசியலமைப்பு, உங்கள் உரிமைகள் மற்றும் ஆட்சி குறித்த கேள்விகளுக்கு மட்டுமே பதிலளிக்கிறேன். பிரிவு 21 அல்லது அடிப்படை உரிமைகள் பற்றி கேளுங்கள்!",
+    "te": "నేను సంవిధాన్ సాథీ — నేను భారత రాజ్యాంగం, మీ హక్కులు మరియు పాలనకు సంబంధించిన ప్రశ్నలకు మాత్రమే సమాధానం ఇస్తాను. అధికరణ 21 లేదా ప్రాథమిక హక్కుల గురించి అడగండి!",
+}
+
+CASE_NOTE_BY_LANG = {
+    "en": "Note: Samvidhan Saathi verifies the Constitution's verbatim text rather than full court judgment transcripts.",
+    "hi": "नोट: संविधान साथी पूर्ण न्यायालय निर्णयों के बजाय संविधान के मूल सत्यापित पाठ को संदर्भित करता है।",
+    "kn": "ಗಮನಿಸಿ: ಸಂವಿಧಾನ ಸಾಥಿ ಪೂರ್ಣ ನ್ಯಾಯಾಲಯ ತೀರ್ಪುಗಳಿಗಿಂತ ಸಂವಿಧಾನದ ಮೂಲ ಪಠ್ಯವನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ.",
+    "ta": "குறிப்பு: சம்விதான் சாத்தி முழு நீதிமன்றத் தீர்ப்புகளை விட அரசியலமைப்பின் மூல உரையைச் சரிபார்க்கிறது.",
+    "te": "గమనిక: సంవిధాన్ సాథీ పూర్తి కోర్టు తీర్పుల కంటే రాజ్యాంగం యొక్క మూల పాఠ్యాన్ని ధృవీకరిస్తుంది.",
+}
+
+
+def is_landmark_case(query: str) -> bool:
+    """Return True if the query references a landmark Indian constitutional case/doctrine."""
+    cleaned = sanitize_query(query)
+    return any(p.search(cleaned) for p in LANDMARK_CASE_PATTERNS)
 
 LEGAL_ADVICE_PATTERNS = [
     re.compile(r"\b(will\s+I\s+win|will\s+I\s+lose|will\s+the\s+court)\b", re.IGNORECASE),
@@ -78,6 +126,15 @@ def check_guard(query: str) -> tuple[bool, str | None]:
             reason = "I cannot provide personal legal advice. Please consult a qualified advocate."
             _log_refusal("legal_advice", cleaned)
             return False, reason
+
+    # Landmark constitutional cases/doctrines are ALWAYS in-scope.
+    if is_landmark_case(cleaned):
+        return True, None
+
+    # Clearly off-topic everyday queries with no constitutional/legal intent.
+    if any(p.search(cleaned) for p in OFF_TOPIC_PATTERNS) and not CONSTITUTIONAL_INTENT_PATTERN.search(cleaned):
+        _log_refusal("off_topic", cleaned)
+        return False, OUT_OF_SCOPE_BY_LANG["en"]
 
     for pattern in OUT_OF_SCOPE_PATTERNS:
         if pattern.search(cleaned):

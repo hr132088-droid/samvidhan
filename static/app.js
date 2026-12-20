@@ -47,6 +47,7 @@
       ask_next: "Ask Next",
       copy_full_summary: "Copy Full Summary",
       scenario_prefix: "My rights scenario: ",
+      part_iii_note: "Note: Most Fundamental Rights under Part III apply against the State (as defined in Article 12), not against private individuals or organisations.",
       pipeline_label: "Verification Pipeline",
       explore_title: "Explore Featured Articles",
       explore_subtitle: "Click any folio card to inspect its verbatim text and explanation.",
@@ -97,6 +98,7 @@
       ask_next: "आगे पूछें",
       copy_full_summary: "पूरा सारांश कॉपी करें",
       scenario_prefix: "मेरी अधिकार स्थिति: ",
+      part_iii_note: "नोट: भाग III के अंतर्गत अधिकांश मौलिक अधिकार राज्य (अनुच्छेद 12 में परिभाषित) के विरुद्ध लागू होते हैं, निजी व्यक्तियों या संगठनों के विरुद्ध नहीं।",
       pipeline_label: "सत्यापन प्रक्रिया",
       explore_title: "प्रमुख अनुच्छेद देखें",
       explore_subtitle: "मूल पाठ और व्याख्या देखने के लिए किसी भी कार्ड पर क्लिक करें।",
@@ -147,6 +149,7 @@
       ask_next: "ಮುಂದೆ ಕೇಳಿ",
       copy_full_summary: "ಪೂರ್ಣ ಸಾರಾಂಶ ಕಾಪಿ ಮಾಡಿ",
       scenario_prefix: "ನನ್ನ ಹಕ್ಕುಗಳ ಸನ್ನಿವೇಶ: ",
+      part_iii_note: "ಗಮನಿಸಿ: ಭಾಗ III ರ ಅಡಿಯಲ್ಲಿನ ಬಹುತೇಕ ಮೂಲಭೂತ ಹಕ್ಕುಗಳು ರಾಜ್ಯದ (ವಿಧಿ 12 ರಲ್ಲಿ ವ್ಯಾಖ್ಯಾನಿಸಲಾದಂತೆ) ವಿರುದ್ಧ ಅನ್ವಯಿಸುತ್ತವೆ, ಖಾಸಗಿ ವ್ಯಕ್ತಿಗಳು ಅಥವಾ ಸಂಸ್ಥೆಗಳ ವಿರುದ್ಧವಲ್ಲ.",
       pipeline_label: "ದೃಢೀಕರಣ ಹಂತಗಳು",
       explore_title: "ಪ್ರಮುಖ ವಿಧಿಗಳನ್ನು ನೋಡಿ",
       explore_subtitle: "ವಿವರಗಳನ್ನು ನೋಡಲು ಯಾವುದೇ ಕಾರ್ಡ್ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ.",
@@ -197,6 +200,7 @@
       ask_next: "அடுத்து கேளுங்கள்",
       copy_full_summary: "முழு சுருக்கத்தை நகலெடு",
       scenario_prefix: "எனது உரிமைச் சூழல்: ",
+      part_iii_note: "குறிப்பு: பகுதி III இன் கீழ் உள்ள பெரும்பாலான அடிப்படை உரிமைகள் அரசுக்கு (பிரிவு 12 இல் வரையறுக்கப்பட்டுள்ளது) எதிராகவே பொருந்தும், தனிநபர்கள் அல்லது தனியார் நிறுவனங்களுக்கு எதிராக அல்ல.",
       pipeline_label: "சரிபார்ப்பு செயல்முறை",
       explore_title: "முக்கியப் பிரிவுகளைக் காண்க",
       explore_subtitle: "விளக்கத்தைக் காண எந்த அட்டையையும் கிளிக் செய்க.",
@@ -247,6 +251,7 @@
       ask_next: "తర్వాత అడగండి",
       copy_full_summary: "పూర్తి సారాంశాన్ని కాపీ చేయండి",
       scenario_prefix: "నా హక్కుల పరిస్థితి: ",
+      part_iii_note: "గమనిక: భాగం III కింద ఉన్న చాలా ప్రాథమిక హక్కులు రాజ్యానికి (అధికరణ 12 లో నిర్వచించినట్లు) వ్యతిరేకంగా వర్తిస్తాయి, ప్రైవేట్ వ్యక్తులు లేదా సంస్థలకు వ్యతిరేకంగా కాదు.",
       pipeline_label: "ధృవీకరణ దశలు",
       explore_title: "ప్రముఖ అధికరణలను చూడండి",
       explore_subtitle: "వివరణ చూడటానికి ఏదైనా కార్డుపై క్లిక్ చేయండి.",
@@ -853,7 +858,17 @@
           }
         });
 
-        row.append(label, copySumBtn);
+        const listenSumBtn = document.createElement("button");
+        listenSumBtn.type = "button";
+        listenSumBtn.className = "folio-btn";
+        listenSumBtn.textContent = t("listen");
+        listenSumBtn.addEventListener("click", () => toggleSpeech(data.summary, listenSumBtn));
+
+        const sumActions = document.createElement("div");
+        sumActions.className = "folio-actions";
+        sumActions.append(copySumBtn, listenSumBtn);
+
+        row.append(label, sumActions);
         const sumP = document.createElement("p");
         sumP.className = "folio-explanation";
         sumP.textContent = data.summary;
@@ -865,7 +880,7 @@
       }
       if (data.part_iii_note) {
         const p = document.createElement("p");
-        p.textContent = data.part_iii_note;
+        p.textContent = t("part_iii_note");
         banner.appendChild(p);
       }
 
@@ -970,8 +985,11 @@
 
       card.append(head);
 
-      // Show warm, simple native-script summary FIRST
-      if (art.explanation) {
+      // Show warm, simple native-script summary FIRST (skip duplicate if identical to top summary)
+      const normExpl = (art.explanation || "").trim();
+      const normTop = (data.summary || "").trim();
+      const isDuplicateTop = idx === 0 && normExpl && normTop && normTop.startsWith(normExpl);
+      if (normExpl && !isDuplicateTop) {
         const expLabel = document.createElement("div");
         expLabel.className = "folio-explanation-label";
         expLabel.textContent = t("explanation_label");

@@ -31,7 +31,7 @@ load_dotenv()
 from app.pipeline import DISCLAIMER, run_pipeline
 from app.pipeline.agent import run_agent
 from app.pipeline.explain import FALLBACK_BY_LANG, FALLBACK_EXPLANATION
-from app.pipeline.guard import validate_query
+from app.pipeline.guard import CASE_NOTE_BY_LANG, OUT_OF_SCOPE_BY_LANG, is_landmark_case, validate_query
 from app.db.sqlite_client import DEFAULT_DB_PATH, count_articles
 
 # ── Project-root-aware paths ────────────────────────────────────────────
@@ -230,9 +230,14 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         steps = _map_steps(events)  # re-map so the error step appears in the trace
 
     if status == "refused":
+        code = (req.lang or "en").strip().lower()
+        msg = result.get("message") or "Request refused."
+        if "only answer questions about the Constitution of India" in msg or "outside the scope" in msg:
+            msg = OUT_OF_SCOPE_BY_LANG.get(code, msg)
         return {
             "type": "refuse",
-            "message": result.get("message") or "Request refused.",
+            "message": msg,
+            "summary": msg,
             "disclaimer": result.get("disclaimer", DISCLAIMER),
             "part_iii_note": None,
             "articles": [],
@@ -285,11 +290,16 @@ def chat(req: ChatRequest) -> dict[str, Any]:
 
     articles = _cards_to_articles(result)
     msg = f"Found {len(articles)} relevant provision(s) in the Constitution of India."
+    summary = _build_top_summary(articles, msg, req.lang)
+    code = (req.lang or "en").strip().lower()
+    if is_landmark_case(effective_query):
+        note = CASE_NOTE_BY_LANG.get(code, CASE_NOTE_BY_LANG["en"])
+        summary = f"{summary}\n\n{note}"
 
     return {
         "type": "answer",
         "message": msg,
-        "summary": _build_top_summary(articles, msg, req.lang),
+        "summary": summary,
         "disclaimer": result.get("disclaimer", DISCLAIMER),
         "part_iii_note": result.get("part_iii_note"),
         "articles": articles,
