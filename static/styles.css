@@ -852,3 +852,195 @@ a { color: var(--primary); }
   .folio::before, .folio::after { display: none; }
 }
 
+
+/* ═══════════════════════════════════════════════
+   PURE CSS 3D CONSTITUTION BOOK & FOLIO CARDS
+   ═══════════════════════════════════════════════ */
+.constitution-book-3d {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+
+.book-cover {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--accent-dark) 100%);
+  border: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 40px -10px oklch(0 0 0 / 0.35), inset 0 2px 6px rgba(255,255,255,0.2);
+  padding: 2.25rem 2rem;
+  color: var(--primary-fg);
+  transform: rotateX(4deg) rotateY(-4deg);
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.constitution-book-3d:hover .book-cover {
+  transform: rotateX(0deg) rotateY(0deg) translateZ(12px);
+  box-shadow: 0 30px 60px -15px oklch(0 0 0 / 0.45), 0 0 0 2px var(--accent);
+}
+
+.book-spine-effect {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 16px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.4), rgba(255,255,255,0.15) 50%, rgba(0,0,0,0.3));
+  border-right: 1px solid rgba(255,255,255,0.2);
+  border-top-left-radius: var(--radius-lg);
+  border-bottom-left-radius: var(--radius-lg);
+}
+
+.book-pages-edge {
+  position: absolute;
+  top: 6px; right: -8px; bottom: 6px;
+  width: 8px;
+  background: linear-gradient(90deg, #e6dcc8, #f4ecd8, #d4c8b0);
+  border-radius: 2px;
+  box-shadow: inset 1px 0 3px rgba(0,0,0,0.15);
+  transform: rotateY(90deg);
+  transform-origin: left center;
+}
+
+.book-title-embossed {
+  font: 700 1.5rem/1.2 var(--font-serif);
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  margin-bottom: 0.5rem;
+}
+
+.book-subtitle {
+  font: 400 0.9rem/1.5 var(--font-sans);
+  color: var(--surface-2);
+  opacity: 0.9;
+  margin-bottom: 1.5rem;
+}
+
+/* Explore Articles Flip Folio Cards */
+.articles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.folio-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  box-shadow: var(--shadow-1);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.3s;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.folio-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 280px at var(--mx, 50%) var(--my, 50%), oklch(from var(--accent) l c h / 0.1), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.folio-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: var(--shadow-3);
+  border-color: var(--primary);
+}
+
+.folio-card:hover::before {
+  opacity: 1;
+}
+
+.folio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.folio-number {
+  font: 700 1rem/1 var(--font-serif);
+  background: linear-gradient(135deg, var(--primary), var(--accent-dark));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding: 0.35rem 0.75rem;
+  background-color: var(--surface-2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.folio-part {
+  font: 500 0.75rem/1 var(--font-sans);
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.folio-title {
+  font: 600 1.125rem/1.3 var(--font-serif);
+  color: var(--text);
+  margin-bottom: 0.75rem;
+}
+
+.folio-quote {
+  font: italic 400 0.9rem/1.6 var(--font-serif);
+  color: var(--text-muted);
+  border-left: 3px solid var(--accent);
+  padding-left: 0.875rem;
+  margin-bottom: 1rem;
+}
+
+.folio-explanation {
+  font: 400 0.875rem/1.6 var(--font-sans);
+  color: var(--text);
+  margin-bottom: 1.25rem;
+}
+
+.folio-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.greeting-banner {
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  margin: 2rem auto;
+  max-width: var(--max-w);
+  box-shadow: var(--shadow-2);
+  animation: fadeIn 0.5s ease-out;
+}
+
+.greeting-intro {
+  font: 600 1.25rem/1.3 var(--font-serif);
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+
+.greeting-subtitle {
+  font: 400 0.95rem/1.6 var(--font-sans);
+  color: var(--text-muted);
+  margin-bottom: 1.25rem;
+}
+
+.greeting-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

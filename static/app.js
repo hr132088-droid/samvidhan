@@ -10,13 +10,14 @@
   /* ═══════════════════════════════════════════════
      MULTILINGUAL SUPPORT
      ═══════════════════════════════════════════════ */
+  const i18nCodes = ['en', 'hi', 'kn', 'ta', 'te'];
+
   const i18n = {
-    // Language codes: en, hi, kn, ta, te
-    codes: ['en', 'hi', 'kn', 'ta', 'te'],
+    codes: i18nCodes,
     // Current language from localStorage or default to 'en'
     lang: (() => {
       const saved = localStorage.getItem('ss-lang');
-      return codes.includes(saved) ? saved : 'en';
+      return i18nCodes.includes(saved) ? saved : 'en';
     })(),
     // Translations for UI elements
     translations: {
@@ -27,16 +28,16 @@
         hearMore: 'Hear more',
         copy: 'Copy',
         save: 'Save',
-        askPlaceholder: 'Ask a question about the Constitution...',
+        askPlaceholder: 'Ask about the Constitution...',
         charLimit: ' / 1000',
         charWarn: 'Warning',
         charLimit1000: ' / 1000',
-        loading: 'Loading…',
+        loading: 'Loading...',
         error: 'Error',
         retry: 'Retry',
         skipToMain: 'Skip to main content',
         greetingIntro: 'Welcome to Samvidhan Saathi',
-        greetingSubtitle: 'I\'m your constitutional assistant. I can help you explore Articles, understand fundamental rights, and learn about the Constitution of India.',
+        greetingSubtitle: "I'm your constitutional assistant. I can help you explore Articles, understand fundamental rights, and learn about the Constitution of India.",
         greetingChip1: 'What is Article 14?',
         greetingChip2: 'Tell me about Article 21',
         greetingChip3: 'What are my fundamental duties?',
@@ -44,12 +45,11 @@
         greetingChip5: 'What does Article 19 cover?',
         listenLabel: 'Listen',
         stopLabel: 'Stop',
-        micListen: 'Listening…',
+        micListen: 'Listening...',
         micSpeak: 'Speak',
         theme: 'Theme',
         mood: 'Mood',
         skipLinkAria: 'Skip to main content',
-        copy: 'Copy',
         bookmarkSaved: 'Saved',
         bookmarkThis: 'Bookmark this Article',
       },
@@ -59,124 +59,130 @@
         skipLink: 'मुख्य सामग्री पर जाएं',
         hearMore: 'और जानें',
         copy: 'कॉपी करें',
-        save: 'बचाएं',
-        askPlaceholder: 'संविधान के बारे में प्रश्न पूछें...',
+        save: 'सहेजें',
+        askPlaceholder: 'संविधान के बारे में पूछें...',
         charLimit: ' / 1000',
         charWarn: 'चेतावनी',
         charLimit1000: ' / 1000',
-        loading: 'लोड हो रहा है…',
+        loading: 'लोड हो रहा है...',
         error: 'त्रुटि',
-        retry: 'फिर कोशिश करें',
+        retry: 'पुनः प्रयास करें',
         skipToMain: 'मुख्य सामग्री पर जाएं',
-        greetingIntro: 'स्वागत है समविधान सैथी में',
-        greetingSubtitle: 'मैं तुम्हारा संविधान सहायक हूँ। मैं तुम्हें अनुच्छेदों का पता लगाने, मौलिक अधिकारों को समझने और भारत के संविधान के बारे में जानने में मदद कर सकता हूँ।',
+        greetingIntro: 'संविधान साथी में आपका स्वागत है',
+        greetingSubtitle: 'मैं आपका संवैधानिक सहायक हूँ। मैं लेखों को खोजने, मौलिक अधिकारों को समझने और भारत के संविधान के बारे में जानने में आपकी मदद कर सकता हूँ।',
         greetingChip1: 'अनुच्छेद 14 क्या है?',
-        greetingChip2: 'अनुच्छेद 21 के बारे में बताओ',
-        greetingChip3: 'मेरा मौलिक कर्तव्य क्या है?',
-        greetingChip4: 'अनुच्छेद 32 की व्याख्या करो',
-        greetingChip5: 'अनुच्छेद 19 क्या कवर करता है?',
+        greetingChip2: 'अनुच्छेद 21 के बारे में बताएं',
+        greetingChip3: 'मेरे मौलिक कर्तव्य क्या हैं?',
+        greetingChip4: 'अनुच्छेद 32 समझाएं',
+        greetingChip5: 'अनुच्छेद 19 क्या शामिल करता है?',
         listenLabel: 'सुनें',
-        stopLabel: 'रोकें',
-        micListen: 'सुन रहा है…',
-        micSpeak: 'बोलना',
+        stopLabel: 'बंद करें',
+        micListen: 'सुन रहा हूँ...',
+        micSpeak: 'बोलें',
         theme: 'थीम',
         mood: 'मनोदशा',
         skipLinkAria: 'मुख्य सामग्री पर जाएं',
-        copy: 'कॉपी करें',
-        bookmarkSaved: 'बचाया गया',
-        bookmarkThis: 'इस अनुच्छेद को बुकमार्क करें',
+        bookmarkSaved: 'सहेजा गया',
+        bookmarkThis: 'इस लेख को बुकमार्क करें',
       },
       kn: {
         langLabel: 'ಭಾಷೆ',
-        selectorAria: 'ಭಾಷೆ ಆಯ್ಕೆ ಮಾಡಿ',
-        skipLink: 'ಮುಖ್ಯ ಸದ�seguirщении',
-        hearMore: 'ಮತ್ತೆ ಓಡು',
-        copy: 'ಕ Castilla',
-        save: 'ಗೊ Schutz',
-        askPlaceholder: 'ಸಂವಿಧಾನ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಕೇಳಿ...',
+        selectorAria: 'ಭಾಷೆಯನ್ನು ಆಯ್ಕೆ ಮಾಡಿ',
+        skipLink: 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗು',
+        hearMore: 'ಹೆಚ್ಚು ತಿಳಿಯಿರಿ',
+        copy: 'ಕಾಪಿ ಮಾಡಿ',
+        save: 'ಉಳಿಸಿ',
+        askPlaceholder: 'ಸಂವಿಧಾನದ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಕೇಳಿ...',
         charLimit: ' / 1000',
         charWarn: 'ಎಚ್ಚರಿಕೆ',
         charLimit1000: ' / 1000',
-        loading: 'लोड हो रहाರು…',
-        error: 'ತಪ್ಪು',
-        retry: 'ಬ Stuttಿ',
-        skipToMain: 'ಮುಖ್ಯ ಸದ�seguirщении',
-        greetingIntro: 'ಸಮವಿಧಾನ್ ಸಾತಿ ਵਿੱਚwelcome',
-        greetingSubtitle: 'ನಾನು ನಿಮ್ಮ ಸವಿವಿಧಾನ ಪರಿಚಾರಕ ಯಾಗponde. ನಾನು ಖಂಡಗಳಲ್ಲಿ exploring, ಮೂಲ अधिकारಗಳನ್ನು ಅರ್ಥ attained ಅрыв modalities and the Constitution of India',
-        greetingChip1: 'ಅನुच्छेद 14 ಏನು?',
-        greetingChip2: 'ಅನucho 21 ಬಗ್ಗೆ ಹೇಳಿ',
-        greetingChip3: 'ನjalaು obligations ಏನು?',
-        greetingChip4: 'ಅನucho 32 attained',
-        greetingChip5: 'ಅনucho 19 close cover करता है?',
-        listenLabel: 'শুন',
-        stopLabel: 'থাম',
-        micListen: 'শোনামু',
-        micSpeak: 'আবাজ',
-        theme: 'ಥೀమ్',
-        mood: 'ಮೂಡ',
-        skipLinkAria: 'ಮुख್ಯ ಸದ�seguirirsi',
+        loading: 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
+        error: 'ದೋಷ',
+        retry: 'ಮತ್ತೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ',
+        skipToMain: 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗು',
+        greetingIntro: 'ಸಂವಿಧಾನ ಸಾಥಿಗೆ ಸ್ವಾಗತ',
+        greetingSubtitle: 'ನಾನು ನಿಮ್ಮ ಸಂವಿಧಾನ ಸಹಾಯಕ. ನಾನು ಲೇಖಗಳನ್ನು ಅನ್ವೇಷಿಸಲು, ಮೂಲಭೂತ ಹಕ್ಕುಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ಮತ್ತು ಭಾರತದ ಸಂವಿధానದ ಬಗ್ಗೆ ತಿಳಿಯಲು ಸಹಾಯ ಮಾಡಬಲ್ಲೆ.',
+        greetingChip1: 'ಲೇಖ 14 ಏನು?',
+        greetingChip2: 'ಲೇಖ 21 ಬಗ್ಗೆ ಹೇಳಿ',
+        greetingChip3: 'ನನ್ನ ಮೂಲಭೂತ ಕರ್ತವ್ಯಗಳು ಯಾವುವು?',
+        greetingChip4: 'ಲೇಖ 32 ವಿವರಿಸಿ',
+        greetingChip5: 'ಲೇಖ 19 ಏನು ಒಳಗೊಳ್ಳುತ್ತದೆ?',
+        listenLabel: 'ಕೇಳು',
+        stopLabel: 'ನಿಲ್ಲಿಸಿ',
+        micListen: 'ಕೇಳುತ್ತಿದೆ...',
+        micSpeak: 'ಮಾತನಾಡು',
+        theme: 'ಥೀಮ್',
+        mood: 'ಮೂಡ್',
+        skipLinkAria: 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗು',
+        bookmarkSaved: 'ಉಳಿಸಲಾಗಿದೆ',
+        bookmarkThis: 'ಈ ಲೇಖನವನ್ನು ಬುಕ್‌ಮಾರ್ಕ್ ಮಾಡಿ',
       },
       ta: {
         langLabel: 'மொழி',
-        selectorAria: 'மொழியை விரும்பு',
-        skipLink: 'அலாசரம் தொருக',
-        hearMore: 'மே legends',
-        copy: 'சட்டம양ம்',
-        save: 'ச coul',
-        askPlaceholder: 'மதுரை பேசttu...',
+        selectorAria: 'மொழியைத் தேர்ந்தெடுக்கவும்',
+        skipLink: 'முதன்மை உள்ளடக்கத்திற்குச் செல்க',
+        hearMore: 'மேலும் அறிக',
+        copy: 'நகலெடுக்கவும்',
+        save: 'சேமிக்க',
+        askPlaceholder: 'அரசியலமைப்பு பற்றி கேளுங்கள்...',
         charLimit: ' / 1000',
-        charWarn: 'அ ',
+        charWarn: 'எச்சரிக்கை',
         charLimit1000: ' / 1000',
-        loading: 'சேமிப்பேற்றம்…',
+        loading: 'ஏற்றுகிறது...',
         error: 'பிழை',
-        retry: 'மீண்டும் ச ',
-        skipToMain: 'அலாசரம் தொருக',
-        greetingIntro: 'வரவேற்கிறோம் Samvidhan Saathi இல்',
-        greetingSubtitle: 'நான் உங்கள் சவமிவித்தான் Coimbatore. அனுசிறiciais, मूल अधिकारಗಳನ್ನು ஆரโอธรรมात्म',
-        greetingChip1: 'அनुच्छेद 14 என்ன?',
-        greetingChip2: 'அनucho 21 ',
-        greetingChip3: 'அधிகார obligations',
-        greetingChip4: 'ಅनucho 32',
-        greetingChip5: 'அनucho 19 coverage ',
-        listenLabel: 'பெINCT',
-        stopLabel: 'நestand',
-        micListen: 'ஒலி ',
-        micSpeak: 'வাণி',
-        theme: '஥ீம்',
-        mood: 'ம௦ட்',
-        skipLinkAria: 'அலாசரம் தொருக',
+        retry: 'மீண்டும் முயற்சி செய்யவும்',
+        skipToMain: 'முதன்மை உள்ளடக்கத்திற்குச் செல்க',
+        greetingIntro: 'அரசியலமைப்பு தோழனுக்கு உங்களை வரவேற்கிறோம்',
+        greetingSubtitle: 'நான் உங்கள் அரசியலமைப்பு உதவியாளர். கட்டுரைகளை ஆராயவும், அடிப்படை உரிமைகளைப் புரிந்துகொள்ளவும், இந்திய அரசியலமைப்பைப் பற்றி அறியவும் நான் உங்களுக்கு உதவ முடியும்.',
+        greetingChip1: 'கட்டுரை 14 என்றால் என்ன?',
+        greetingChip2: 'கட்டுரை 21 பற்றி கூறுங்கள்',
+        greetingChip3: 'எனது அடிப்படை கடமைகள் என்ன?',
+        greetingChip4: 'கட்டுரை 32 விளக்குங்கள்',
+        greetingChip5: 'கட்டுரை 19 எதை உள்ளடக்கியது?',
+        listenLabel: 'கேட்க',
+        stopLabel: 'நிறுத்த',
+        micListen: 'கேட்கிறது...',
+        micSpeak: 'பேச',
+        theme: 'தீம்',
+        mood: 'மூட்',
+        skipLinkAria: 'முதன்மை உள்ளடக்கத்திற்குச் செல்க',
+        bookmarkSaved: 'சேமிக்கப்பட்டது',
+        bookmarkThis: 'இந்த கட்டுரையை புக்மார்க் செய்யவும்',
       },
       te: {
         langLabel: 'భాష',
-        selectorAria: 'భాష ఎంచుకో',
-        skipLink: 'చief',
-        hearMore: 'మ acrescentar',
-        copy: 'కాపీ చేయ',
-        save: 'లై ',
-        askPlaceholder: ' సంభావ్య స ',
+        selectorAria: 'భాషను ఎంచుకోండి',
+        skipLink: 'ప్రధాన విషయానికి వెళ్ళు',
+        hearMore: 'మరింత తెలుసుకోండి',
+        copy: 'కాపీ చేయండి',
+        save: 'సేవ్ చేయండి',
+        askPlaceholder: 'రాజ్యాంగం గురించి ప్రశ్న అడగండి...',
         charLimit: ' / 1000',
-        charWarn: ' ',
+        charWarn: 'హెచ్చరిక',
         charLimit1000: ' / 1000',
-        loading: 'ల leasedించు…',
-        error: 'మ',
-        retry: '',
-        skipToMain: 'చief',
-        greetingIntro: 'Samvidhan Saathi ',
-        greetingSubtitle: 'నేను నా elaborate Constitutional',
-        greetingChip1: 'Article 14 ఏంటి?',
-        greetingChip2: 'Article 21 Beschreibung ',
-        greetingChip3: ' obligations ',
-        greetingChip4: 'Article 32',
-        greetingChip5: 'Article 19 coverage ',
-        listenLabel: 'వె SSC',
-        stopLabel: 'STOP',
-        micListen: 'SSC ',
-        micSpeak: 'SSC ',
+        loading: 'లోడ్ అవుతోంది...',
+        error: 'లోపం',
+        retry: 'మళ్ళీ ప్రయత్నించండి',
+        skipToMain: 'ప్రధాన విషయానికి వెళ్ళు',
+        greetingIntro: 'రాజ్యాంగ సాథీకి స్వాగతం',
+        greetingSubtitle: 'నేను మీ రాజ్యాంగ సహాయకుడిని. వ్యాసాలను అన్వేషించడానికి, ప్రాథమిక హక్కులను అర్థం చేసుకోవడానికి మరియు భారత రాజ్యాంగం గురించి తెలుసుకోవడానికి నేను మీకు సహాయం చేయగలను.',
+        greetingChip1: 'ఆర్టికల్ 14 అంటే ఏమిటి?',
+        greetingChip2: 'ఆర్టికల్ 21 గురించి చెప్పండి',
+        greetingChip3: 'నా ప్రాథమిక విధులు ఏమిటి?',
+        greetingChip4: 'ఆర్టికల్ 32 వివరించండి',
+        greetingChip5: 'ఆర్టికల్ 19 దేనిని కవర్ చేస్తుంది?',
+        listenLabel: 'వినండి',
+        stopLabel: 'ఆపండి',
+        micListen: 'వింటున్నాను...',
+        micSpeak: 'మాట్లాడండి',
         theme: 'తీమ్',
-        mood: 'మ affective',
-        skipLinkAria: 'చief',
+        mood: 'మూడ్',
+        skipLinkAria: 'ప్రధాన విషయానికి వెళ్ళు',
+        bookmarkSaved: 'సేవ్ చేయబడింది',
+        bookmarkThis: 'ఈ కథనాన్ని బుక్‌మార్క్ చేయండి',
       },
     },
+    
     // Map language codes to speech synthesis locales
     speechLangs: {
       en: 'en-IN',
@@ -218,7 +224,7 @@
       this.updateSpeechLocale();
 
       // Update document dir if needed
-      html.setAttribute('data-lang', langCode);
+      html.setAttribute('data-lang', this.lang);
     },
 
     /** Update speechSynthesis language based on current lang */
@@ -233,7 +239,11 @@
           const matchingVoice = voices.find(v => v.lang && v.lang.startsWith(this.lang));
           // Update mic button aria labels
           if (micBtn) {
-            micBtn.setAttribute('aria-label', this.t(`mic${this.lang === 'en' ? '' : this.lang}`));
+            if (this.lang === 'en') {
+              micBtn.setAttribute('aria-label', this.t('micListen'));
+            } else {
+              micBtn.setAttribute('aria-label', this.t('micSpeak'));
+            }
           }
         }
       }
@@ -241,73 +251,22 @@
 
     /** Initialize language selector UI */
     initSelector() {
-      // Create language selector dropdown
-      const selector = document.createElement('div');
-      selector.className = 'lang-selector';
-      selector.setAttribute('role', 'button');
-      selector.setAttribute('aria-label', this.t('selectorAria'));
-      selector.setAttribute('aria-expanded', 'false');
-      selector.innerHTML = `
-        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M9.293 5.293a1 1 0 111.414-1.414L10 6.707l2.293-2.293a1 1 0 011.414 1.414L11.414 8l-2.293 2.293a1 1 0 01-1.414 1.414L10 7.414l-2.293 2.293a1 1 0 01-1.414-1.414L8.707 6l-1.293.707z"/></svg>
-        <span class="current-lang" id="current-lang-display">${this.t(this.lang !== 'en' ? 'langLabel/' + this.lang : 'langLabel')}</span>
-      `;
-
-      // Language options
-      const optionsHtml = this.codes.map(code => `
-        <button class="lang-option" data-lang="${code}" role="option" aria-selected="false">
-          ${code === 'en' ? 'English' : code === 'hi' ? 'हिन्दी' : code === 'kn' ? 'ಕನ್ನಡ' : code === 'ta' ? 'தமிழ்' : 'తెలుగు'}
-        </button>
-      `).join('');
-
-      selector.insertAdjacentHTML('beforeend', `<div class="lang-options">${optionsHtml}</div>`);
-
-      // Insert selector after theme button in header
-      const header = document.querySelector('header');
-      if (header && themeBtn) {
-        themeBtn.parentNode.insertBefore(selector, themeBtn.nextSibling);
-      }
-
-      // Set initial display text
-      const currentLangDisplay = selector.querySelector('#current-lang-display');
-      if (currentLangDisplay) {
-        // Show the language name in the current language's script if possible, otherwise English
-        const langNames = {
-          en: 'English',
-          hi: 'हिन्दी',
-          kn: 'ಕನ್ನಡ',
-          ta: 'தமிழ்',
-          te: 'తెలుగు'
-        };
-        currentLangDisplay.textContent = langNames[ i18n.lang ] || 'English';
-      }
-
-      // Handle option selection
-      selector.addEventListener('click', (e) => {
-        const option = e.target.closest('.lang-option');
-        if (option) {
-          const langCode = option.dataset.lang;
+      const langButtons = document.querySelectorAll('.lang-btn');
+      langButtons.forEach(btn => {
+        const isActive = btn.dataset.lang === this.lang;
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        btn.setAttribute('aria-current', isActive ? 'true' : 'false');
+        btn.addEventListener('click', () => {
+          const langCode = btn.dataset.lang;
           i18n.setLang(langCode);
-          // Update display text
-          if (currentLangDisplay) {
-            currentLangDisplay.textContent = codeLabels[ i18n.lang ] || 'English';
-          }
-        }
+          langButtons.forEach(b => {
+            b.setAttribute('aria-pressed', 'false');
+            b.setAttribute('aria-current', 'false');
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.setAttribute('aria-current', 'true');
+        });
       });
-
-      // Handle dropdown toggle
-      selector.addEventListener('click', () => {
-        const isExpanded = selector.getAttribute('aria-expanded') === 'true';
-        selector.setAttribute('aria-expanded', !isExpanded);
-      });
-
-      // Close dropdown when clicking outside
-      document.addEventListener('click', (e) => {
-        if (!selector.contains(e.target)) {
-          selector.setAttribute('aria-expanded', 'false');
-        }
-      });
-
-      return selector;
     },
   };
 
@@ -363,53 +322,6 @@
     style.textContent = '.skip-link:focus { top: 5px; }';
     document.head.appendChild(style);
   }
-
-  /* ═══════════════════════════════════════════════
-     AMBIENT BACKGROUND CANVAS
-     ═══════════════════════════════════════════════ */
-  (() => {
-    if (!bgCanvas) return;
-    const ctx = bgCanvas.getContext('2d');
-    let w, h, particles = [];
-
-    const resize = () => {
-      w = bgCanvas.width = window.innerWidth;
-      h = bgCanvas.height = window.innerHeight;
-    };
-
-    const initParticles = () => {
-      particles = Array.from({ length: 28 }, () => ({
-        x: Math.random() * w, y: Math.random() * h,
-        r: 60 + Math.random() * 120,
-        dx: (Math.random() - .5) * .18,
-        dy: (Math.random() - .5) * .18,
-        hue: Math.random() > .5 ? 258 : 42,
-        alpha: .03 + Math.random() * .05,
-      }));
-    };
-
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h);
-      particles.forEach(p => {
-        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-        grad.addColorStop(0, `hsla(${p.hue},60%,60%,${p.alpha})`);
-        grad.addColorStop(1, `hsla(${p.hue},60%,60%,0)`);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-        p.x += p.dx; p.y += p.dy;
-        if (p.x < -p.r) p.x = w + p.r;
-        if (p.x > w + p.r) p.x = -p.r;
-        if (p.y < -p.r) p.y = h + p.r;
-        if (p.y > h + p.r) p.y = -p.r;
-      });
-      requestAnimationFrame(draw);
-    };
-
-    window.addEventListener('resize', () => { resize(); initParticles(); });
-    resize(); initParticles(); draw();
-  })();
 
   /* Raking light on folio cards */
   document.addEventListener('mousemove', (e) => {

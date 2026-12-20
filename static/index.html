@@ -10,14 +10,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js" defer></script>
 </head>
 <body>
 
   <!-- Ambient background canvas -->
-  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  
 
   <!-- Top loading bar -->
   <div class="progress-bar" id="progress-bar" aria-hidden="true"></div>
@@ -108,10 +105,14 @@
         </div>
 
         <!-- 3D input stage -->
-        <div class="stage-wrap" id="stage-wrap">
-          <div class="stage" id="input-stage">
+        <div class="constitution-book-3d" id="stage-wrap">
+          <div class="book-cover" id="input-stage">
+            <div class="book-spine-effect"></div>
+            <div class="book-pages-edge"></div>
             <form id="ask-form" novalidate autocomplete="off">
-              <label for="ask-input" class="stage-label">Your question</label>
+              <h2 class="book-title-embossed">Samvidhan Saathi</h2>
+              <p class="book-subtitle">Ask the Constitution of India</p>
+              <label for="ask-input" class="stage-label sr-only">Your question</label>
               <textarea
                 id="ask-input"
                 name="question"
@@ -187,6 +188,5 @@
   <p id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></p>
 
   <script src="/static/app.js" defer></script>
-  <script src="/static/three-scene.js" defer></script>
 </body>
 </html>
