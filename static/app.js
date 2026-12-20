@@ -43,6 +43,10 @@
       chip_dpsp: "Directive Principles of State Policy",
       chip_fd: "Fundamental Duties",
       chip_a14: "Article 14: Equality before Law",
+      chip_scenario: "Check a Real-Life Scenario",
+      ask_next: "Ask Next",
+      copy_full_summary: "Copy Full Summary",
+      scenario_prefix: "My rights scenario: ",
       pipeline_label: "Verification Pipeline",
       explore_title: "Explore Featured Articles",
       explore_subtitle: "Click any folio card to inspect its verbatim text and explanation.",
@@ -89,6 +93,10 @@
       chip_dpsp: "राज्य के नीति निदेशक तत्व",
       chip_fd: "मौलिक कर्तव्य",
       chip_a14: "अनुच्छेद 14: विधि के समक्ष समता",
+      chip_scenario: "वास्तविक स्थिति जांचें",
+      ask_next: "आगे पूछें",
+      copy_full_summary: "पूरा सारांश कॉपी करें",
+      scenario_prefix: "मेरी अधिकार स्थिति: ",
       pipeline_label: "सत्यापन प्रक्रिया",
       explore_title: "प्रमुख अनुच्छेद देखें",
       explore_subtitle: "मूल पाठ और व्याख्या देखने के लिए किसी भी कार्ड पर क्लिक करें।",
@@ -135,6 +143,10 @@
       chip_dpsp: "ರಾಜ್ಯ ನೀತಿ ನಿರ್ದೇಶಕ ತತ್ವಗಳು",
       chip_fd: "ಮೂಲಭೂತ ಕರ್ತವ್ಯಗಳು",
       chip_a14: "ವಿಧಿ 14: ಕಾನೂನಿನ ಮುಂದೆ ಸಮಾನತೆ",
+      chip_scenario: "ನಿಜ ಜೀವನದ ಸನ್ನಿವೇಶ ಪರಿಶೀಲಿಸಿ",
+      ask_next: "ಮುಂದೆ ಕೇಳಿ",
+      copy_full_summary: "ಪೂರ್ಣ ಸಾರಾಂಶ ಕಾಪಿ ಮಾಡಿ",
+      scenario_prefix: "ನನ್ನ ಹಕ್ಕುಗಳ ಸನ್ನಿವೇಶ: ",
       pipeline_label: "ದೃಢೀಕರಣ ಹಂತಗಳು",
       explore_title: "ಪ್ರಮುಖ ವಿಧಿಗಳನ್ನು ನೋಡಿ",
       explore_subtitle: "ವಿವರಗಳನ್ನು ನೋಡಲು ಯಾವುದೇ ಕಾರ್ಡ್ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ.",
@@ -181,6 +193,10 @@
       chip_dpsp: "அரசு வழிகாட்டுதல் நெறிமுறைகள்",
       chip_fd: "அடிப்படைக் கடமைகள்",
       chip_a14: "பிரிவு 14: சட்டத்தின் முன் சமத்துவம்",
+      chip_scenario: "நடைமுறை சூழலைச் சரிபார்",
+      ask_next: "அடுத்து கேளுங்கள்",
+      copy_full_summary: "முழு சுருக்கத்தை நகலெடு",
+      scenario_prefix: "எனது உரிமைச் சூழல்: ",
       pipeline_label: "சரிபார்ப்பு செயல்முறை",
       explore_title: "முக்கியப் பிரிவுகளைக் காண்க",
       explore_subtitle: "விளக்கத்தைக் காண எந்த அட்டையையும் கிளிக் செய்க.",
@@ -227,6 +243,10 @@
       chip_dpsp: "ఆదేశిక సూత్రాలు",
       chip_fd: "ప్రాథమిక విధులు",
       chip_a14: "అధికరణ 14: చట్టం ముందు సమానత్వం",
+      chip_scenario: "నిజ జీవిత పరిస్థితిని తనిఖీ చేయండి",
+      ask_next: "తర్వాత అడగండి",
+      copy_full_summary: "పూర్తి సారాంశాన్ని కాపీ చేయండి",
+      scenario_prefix: "నా హక్కుల పరిస్థితి: ",
       pipeline_label: "ధృవీకరణ దశలు",
       explore_title: "ప్రముఖ అధికరణలను చూడండి",
       explore_subtitle: "వివరణ చూడటానికి ఏదైనా కార్డుపై క్లిక్ చేయండి.",
@@ -295,7 +315,12 @@
 
   const pipelineSection = document.getElementById("pipelineSection");
   const pipelineGrid = document.getElementById("pipelineGrid");
+  const pipelineInspector = document.getElementById("pipelineInspector");
+  const scenarioChipBtn = document.getElementById("scenarioChipBtn");
   const resultsSection = document.getElementById("resultsSection");
+  let lastLatencyMs = null;
+  let lastVerifiedIds = [];
+  let thinkingTimer = null;
   const statusBanner = document.getElementById("statusBanner");
   const folioList = document.getElementById("folioList");
   const disclaimerNote = document.getElementById("disclaimerNote");
@@ -691,7 +716,7 @@
     }
   }
 
-  // ── Render Pipeline Stages ───────────────────────────────────────────────
+  // ── Render Pipeline Stages + Interactive Trace Inspector ──────────────────
   function renderPipeline(steps) {
     if (!pipelineSection || !pipelineGrid) return;
     if (!Array.isArray(steps) || steps.length === 0) {
@@ -700,6 +725,7 @@
     }
     pipelineSection.hidden = false;
     pipelineGrid.innerHTML = "";
+    if (pipelineInspector) pipelineInspector.hidden = true;
 
     steps.forEach((step, idx) => {
       const card = document.createElement("div");
@@ -712,6 +738,8 @@
           ? "is-running"
           : "";
       card.className = `stage-card ${statusClass}`;
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
 
       const dot = document.createElement("div");
       dot.className = "stage-dot";
@@ -722,11 +750,72 @@
       summary.className = "stage-summary";
       summary.textContent = step.summary || "";
 
+      const toggleInspector = () => {
+        if (!pipelineInspector) return;
+        const alreadySelected = card.classList.contains("is-selected");
+        pipelineGrid.querySelectorAll(".stage-card").forEach((c) => c.classList.remove("is-selected"));
+        if (alreadySelected) {
+          pipelineInspector.hidden = true;
+          return;
+        }
+        card.classList.add("is-selected");
+        const idsText = lastVerifiedIds.length ? lastVerifiedIds.join(", ") : "—";
+        const latText = lastLatencyMs != null ? `${lastLatencyMs} ms` : "—";
+        pipelineInspector.innerHTML = `
+          <span><strong>${step.name || "Step"}:</strong> ${step.status || "done"}</span>
+          <span><strong>Detail:</strong> ${step.summary || "Completed."}</span>
+          <span><strong>Lang:</strong> ${currentLang.toUpperCase()}</span>
+          <span><strong>Verified:</strong> ${idsText}</span>
+          <span><strong>Latency:</strong> ${latText}</span>
+        `;
+        pipelineInspector.hidden = false;
+      };
+
+      card.addEventListener("click", toggleInspector);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleInspector();
+        }
+      });
+
       card.append(dot, name, summary);
       pipelineGrid.appendChild(card);
 
       window.setTimeout(() => card.classList.add("is-visible"), idx * 75);
     });
+  }
+
+  function buildFollowUpPrompts(articleNo) {
+    const a = articleNo || "21";
+    const map = {
+      en: [
+        `What are the exceptions to Article ${a}?`,
+        `How does Article ${a} connect to Article 14?`,
+        `Give a real-life example of Article ${a}`,
+      ],
+      hi: [
+        `अनुच्छेद ${a} के अपवाद क्या हैं?`,
+        `अनुच्छेद ${a} अनुच्छेद 14 से कैसे जुड़ा है?`,
+        `अनुच्छेद ${a} का वास्तविक उदाहरण दें`,
+      ],
+      kn: [
+        `ವಿಧಿ ${a} ರ ವಿನಾಯಿತಿಗಳು ಯಾವುವು?`,
+        `ವಿಧಿ ${a} ವಿಧಿ 14 ಕ್ಕೆ ಹೇಗೆ ಸಂಬಂಧಿಸಿದೆ?`,
+        `ವಿಧಿ ${a} ರ ನಿಜ ಜೀವನದ ಉದಾಹರಣೆ ನೀಡಿ`,
+      ],
+      ta: [
+        `பிரிவு ${a} இன் விதிவிலக்குகள் யாவை?`,
+        `பிரிவு ${a} பிரிவு 14 உடன் எவ்வாறு இணைகிறது?`,
+        `பிரிவு ${a} இன் நடைமுறை உதாரணம் தருக`,
+      ],
+      te: [
+        `అధికరణ ${a} కు మినహాయింపులు ఏమిటి?`,
+        `అధికరణ ${a} అధికరణ 14 తో ఎలా సంబంధం కలిగి ఉంది?`,
+        `అధికరణ ${a} కు నిజ జీవిత ఉదాహరణ ఇవ్వండి`,
+      ],
+    };
+    return map[currentLang] || map.en;
   }
 
   // ── Render 3D Answer Folio Cards ─────────────────────────────────────────
@@ -741,13 +830,34 @@
       const banner = document.createElement("div");
       banner.className = "status-banner";
       if (data.summary) {
+        const row = document.createElement("div");
+        row.className = "summary-action-row";
         const label = document.createElement("div");
         label.className = "folio-explanation-label";
         label.textContent = t("explanation_label");
+
+        const copySumBtn = document.createElement("button");
+        copySumBtn.type = "button";
+        copySumBtn.className = "folio-btn";
+        copySumBtn.textContent = t("copy_full_summary");
+        copySumBtn.addEventListener("click", async () => {
+          const topArt = (data.articles || [])[0];
+          const cite = topArt ? `Article ${topArt.article_no}: ${topArt.title || ""}\n` : "";
+          const formatted = `${cite}\n${data.summary}\n\n— Samvidhan Saathi (Constitution of India, Public Domain)`;
+          try {
+            await navigator.clipboard.writeText(formatted);
+            copySumBtn.textContent = t("copied");
+            window.setTimeout(() => (copySumBtn.textContent = t("copy_full_summary")), 1800);
+          } catch {
+            // ignore
+          }
+        });
+
+        row.append(label, copySumBtn);
         const sumP = document.createElement("p");
         sumP.className = "folio-explanation";
         sumP.textContent = data.summary;
-        banner.append(label, sumP);
+        banner.append(row, sumP);
       } else if (data.message) {
         const strong = document.createElement("strong");
         strong.textContent = data.message;
@@ -758,6 +868,35 @@
         p.textContent = data.part_iii_note;
         banner.appendChild(p);
       }
+
+      // Proactive Follow-Up Agent Chips ("Ask Next")
+      const topArticleNo = (data.articles || [])[0]?.article_no;
+      if (topArticleNo) {
+        const fuBar = document.createElement("div");
+        fuBar.className = "followup-bar";
+        const fuLabel = document.createElement("div");
+        fuLabel.className = "followup-label";
+        fuLabel.textContent = t("ask_next");
+        const fuChips = document.createElement("div");
+        fuChips.className = "followup-chips";
+        buildFollowUpPrompts(topArticleNo).forEach((prompt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip-btn";
+          btn.textContent = prompt;
+          btn.addEventListener("click", () => {
+            if (queryInput) {
+              queryInput.value = prompt;
+              updateCharCount();
+            }
+            submitQuery(prompt);
+          });
+          fuChips.appendChild(btn);
+        });
+        fuBar.append(fuLabel, fuChips);
+        banner.appendChild(fuBar);
+      }
+
       statusBanner.appendChild(banner);
     }
 
@@ -899,6 +1038,14 @@
       { name: "Explain", status: "skipped", summary: "Waiting…" },
     ];
     renderPipeline(defaultStages);
+    if (thinkingTimer) clearInterval(thinkingTimer);
+    let activeStepIdx = 0;
+    thinkingTimer = window.setInterval(() => {
+      const cards = pipelineGrid?.querySelectorAll(".stage-card") || [];
+      cards.forEach((c, i) => c.classList.toggle("is-thinking-active", i === activeStepIdx));
+      if (cards.length) activeStepIdx = (activeStepIdx + 1) % cards.length;
+    }, 650);
+    const reqStart = performance.now();
 
     try {
       const resp = await fetch("/chat", {
@@ -918,13 +1065,23 @@
       }
 
       const data = await resp.json();
+      lastLatencyMs = Math.round(performance.now() - reqStart);
+      lastVerifiedIds = (data.articles || []).map((a) => a.article_no).filter(Boolean);
       pendingClarification = data.type === "clarify" ? query : null;
+      if (thinkingTimer) {
+        clearInterval(thinkingTimer);
+        thinkingTimer = null;
+      }
       renderPipeline(data.steps || []);
       renderResults(data);
       resultsSection?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (err) {
       showError(err.message || "Unable to reach Samvidhan Saathi. Please try again.");
     } finally {
+      if (thinkingTimer) {
+        clearInterval(thinkingTimer);
+        thinkingTimer = null;
+      }
       askCard?.classList.remove("is-thinking");
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -933,6 +1090,13 @@
   chatForm?.addEventListener("submit", (e) => {
     e.preventDefault();
     submitQuery(queryInput?.value);
+  });
+
+  scenarioChipBtn?.addEventListener("click", () => {
+    if (!queryInput) return;
+    queryInput.value = t("scenario_prefix");
+    updateCharCount();
+    queryInput.focus();
   });
 
   // Starter Chips & Featured Article Cards
