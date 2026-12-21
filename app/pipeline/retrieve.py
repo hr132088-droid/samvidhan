@@ -143,6 +143,26 @@ def retrieve(
     # Relevance cutoff: cap the FTS tail so noise never reaches Verify
     fts_results = _fts_relevance_cutoff(fts_results, max_results=5)
 
+    # Filter omitted/repealed articles unless explicitly named in the query
+    mentions_omitted = bool(re.search(r"\b(omitted|repealed)\b", query, re.IGNORECASE))
+    if not mentions_omitted:
+        filtered_fts = []
+        for aid, score in fts_results:
+            if aid in exact_ids:
+                filtered_fts.append((aid, score))
+                continue
+            art = get_article_by_id(aid, db_path=db_path)
+            if art and not art.get("is_omitted"):
+                filtered_fts.append((aid, score))
+        fts_results = filtered_fts
+
+    # Broad "fundamental rights" queries stay strictly within Part III (12–35)
+    is_broad_fr = bool(re.search(r"\bfundamental\s+rights?\b", query, re.IGNORECASE)) and not exact_ids
+    if is_broad_fr:
+        part_iii_fts = [(aid, score) for aid, score in fts_results if aid in PART_III_IDS]
+        if part_iii_fts:
+            fts_results = part_iii_fts
+
     if not exact_ids and not fts_results:
         return []
 

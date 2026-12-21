@@ -66,8 +66,13 @@ def _native_script_instruction(lang: str) -> str:
             "Write a warm, easy-to-understand plain-language explanation in English "
             "(2-4 short sentences + 2 simple bullet takeaways), and include a short "
             "`real_life_example` string for each article. "
-            "If the user asks a count/overview question, answer the exact number first "
-            "(6 Fundamental Rights, 11 Fundamental Duties, 12 Schedules, 5 writs under Art. 32). "
+            "If the user asks a count/overview question about Fundamental Rights, "
+            "state there are 6 Fundamental Rights and briefly list all 6: "
+            "1) Equality (14-18), 2) Freedom (19-22), 3) Against Exploitation (23-24), "
+            "4) Freedom of Religion (25-28), 5) Cultural & Educational (29-30), "
+            "6) Constitutional Remedies (32). "
+            "For other count queries answer directly (11 Fundamental Duties, 12 Schedules, 5 writs under Art. 32). "
+            "For statutory criminal/theft matters reference Bharatiya Nyaya Sanhita (BNS), not IPC. "
             "Do NOT just tell the user to open Deep Dive."
         )
     return (
@@ -75,8 +80,11 @@ def _native_script_instruction(lang: str) -> str:
         "using native script (Devanagari for Hindi, Kannada script for Kannada, "
         "Tamil script for Tamil, Telugu script for Telugu). "
         "Write 2-4 short, warm, easy-to-understand sentences plus 2 simple bullet takeaways. "
-        "If the user asks a count/overview question, answer the exact number first "
-        "(6 Fundamental Rights, 11 Fundamental Duties, 12 Schedules, 5 writs under Art. 32). "
+        "If the user asks a count/overview question about Fundamental Rights, "
+        "state there are 6 Fundamental Rights and briefly list all 6 "
+        "(14-18, 19-22, 23-24, 25-28, 29-30, 32). "
+        "For other count queries answer directly (11 Fundamental Duties, 12 Schedules, 5 writs under Art. 32). "
+        "For statutory criminal/theft matters reference Bharatiya Nyaya Sanhita (BNS), not IPC. "
         "Do NOT write the explanation in English and do NOT tell the user to open Deep Dive."
     )
 

@@ -51,6 +51,9 @@
       recent_queries: "Recent Queries",
       new_chat: "New Chat",
       clear_history: "Clear History",
+      bookmark: "Save",
+      bookmarked: "Saved",
+      download_card: "Download Card",
       pipeline_label: "Verification Pipeline",
       explore_title: "Explore Featured Articles",
       explore_subtitle: "Click any folio card to inspect its verbatim text and explanation.",
@@ -106,6 +109,9 @@
       recent_queries: "हाल के प्रश्न",
       new_chat: "नई चैट",
       clear_history: "इतिहास मिटाएं",
+      bookmark: "सहेजें",
+      bookmarked: "सहेजा गया",
+      download_card: "कार्ड डाउनलोड करें",
       pipeline_label: "सत्यापन प्रक्रिया",
       explore_title: "प्रमुख अनुच्छेद देखें",
       explore_subtitle: "मूल पाठ और व्याख्या देखने के लिए किसी भी कार्ड पर क्लिक करें।",
@@ -161,6 +167,9 @@
       recent_queries: "ಇತ್ತೀಚಿನ ಪ್ರಶ್ನೆಗಳು",
       new_chat: "ಹೊಸ ಚಾಟ್",
       clear_history: "ಇತಿಹಾಸ ಅಳಿಸಿ",
+      bookmark: "ಉಳಿಸಿ",
+      bookmarked: "ಉಳಿಸಲಾಗಿದೆ",
+      download_card: "ಕಾರ್ಡ್ ಡೌನ್‌ಲೋಡ್",
       pipeline_label: "ದೃಢೀಕರಣ ಹಂತಗಳು",
       explore_title: "ಪ್ರಮುಖ ವಿಧಿಗಳನ್ನು ನೋಡಿ",
       explore_subtitle: "ವಿವರಗಳನ್ನು ನೋಡಲು ಯಾವುದೇ ಕಾರ್ಡ್ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ.",
@@ -216,6 +225,9 @@
       recent_queries: "சமீபத்திய கேள்விகள்",
       new_chat: "புதிய அரட்டை",
       clear_history: "வரலாற்றை அழி",
+      bookmark: "சேமி",
+      bookmarked: "சேமிக்கப்பட்டது",
+      download_card: "அட்டையைப் பதிவிறக்கு",
       pipeline_label: "சரிபார்ப்பு செயல்முறை",
       explore_title: "முக்கியப் பிரிவுகளைக் காண்க",
       explore_subtitle: "விளக்கத்தைக் காண எந்த அட்டையையும் கிளிக் செய்க.",
@@ -271,6 +283,9 @@
       recent_queries: "ఇటీవలి ప్రశ్నలు",
       new_chat: "కొత్త చాట్",
       clear_history: "చరిత్రను తుడిచివేయి",
+      bookmark: "సేవ్ చేయి",
+      bookmarked: "సేవ్ చేయబడింది",
+      download_card: "కార్డు డౌన్‌లోడ్",
       pipeline_label: "ధృవీకరణ దశలు",
       explore_title: "ప్రముఖ అధికరణలను చూడండి",
       explore_subtitle: "వివరణ చూడటానికి ఏదైనా కార్డుపై క్లిక్ చేయండి.",
@@ -1089,7 +1104,50 @@
       const speakText = `${art.title || ""}. ${art.explanation || art.quote || ""}`;
       listenBtn.addEventListener("click", () => toggleSpeech(speakText, listenBtn));
 
-      actions.append(copyBtn, listenBtn);
+      const BOOKMARKS_KEY = "samvidhan_bookmarks_v1";
+      const loadBookmarks = () => {
+        try {
+          return JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      };
+      const bmBtn = document.createElement("button");
+      bmBtn.type = "button";
+      const isSaved = loadBookmarks().some((b) => String(b.article_no) === String(art.article_no));
+      bmBtn.className = `folio-btn ${isSaved ? "is-bookmarked" : ""}`;
+      bmBtn.textContent = isSaved ? t("bookmarked") : t("bookmark");
+      bmBtn.addEventListener("click", () => {
+        const list = loadBookmarks();
+        const exists = list.some((b) => String(b.article_no) === String(art.article_no));
+        const next = exists
+          ? list.filter((b) => String(b.article_no) !== String(art.article_no))
+          : [{ article_no: art.article_no, title: art.title || "", saved_at: Date.now() }, ...list].slice(0, 30);
+        try {
+          localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        bmBtn.classList.toggle("is-bookmarked", !exists);
+        bmBtn.textContent = !exists ? t("bookmarked") : t("bookmark");
+      });
+
+      const dlBtn = document.createElement("button");
+      dlBtn.type = "button";
+      dlBtn.className = "folio-btn";
+      dlBtn.textContent = t("download_card");
+      dlBtn.addEventListener("click", () => {
+        const content = `Article ${art.article_no || ""}: ${art.title || ""}\n${art.part || ""}\n\n${art.explanation || data.summary || ""}\n\n--- Verbatim Text ---\n${art.quote || ""}\n\nSource: Constitution of India (Public Domain) via Samvidhan Saathi`;
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Article_${art.article_no || "saathi"}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      actions.append(copyBtn, listenBtn, bmBtn, dlBtn);
       head.append(meta, actions);
 
       card.append(head);
@@ -1147,7 +1205,7 @@
     });
 
     if (data.disclaimer) {
-      disclaimerNote.textContent = data.disclaimer;
+      disclaimerNote.textContent = t("footer_text");
       disclaimerNote.hidden = false;
     } else {
       disclaimerNote.hidden = true;
@@ -1232,7 +1290,12 @@
       renderResults(data);
       resultsSection?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (err) {
-      showError(err.message || "Unable to reach Samvidhan Saathi. Please try again.");
+      const msg = (err && err.message) || "";
+      const friendly = /failed to fetch|networkerror|load failed/i.test(msg)
+        ? "Network error or server waking up — please check your connection and try again."
+        : msg || "Unable to reach Samvidhan Saathi. Please try again.";
+      showError(friendly);
+      if (pipelineSection) pipelineSection.hidden = true;
     } finally {
       if (thinkingTimer) {
         clearInterval(thinkingTimer);
@@ -1262,6 +1325,9 @@
       if (queryInput) {
         queryInput.value = prompt;
         updateCharCount();
+      }
+      if (btn.classList.contains("explore-card")) {
+        (pipelineSection || askCard)?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       submitQuery(prompt);
     });
