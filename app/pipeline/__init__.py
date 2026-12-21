@@ -71,6 +71,7 @@ def run_pipeline(
     db_path: str = DEFAULT_DB_PATH,
     use_groq_expansion: bool | None = None,
     lang: str = "en",
+    depth_mode: str = "layman",
 ) -> dict[str, Any]:
     """Execute the 6-step agent pipeline and return a structured response dict."""
 
@@ -158,7 +159,7 @@ def run_pipeline(
 
         _emit(emit_fn, "explain", "running", "Explaining the indirect constitutional principle…")
         explanations = generate_explanations(
-            query, verified, category=CAT_STATUTORY, lang=lang
+            query, verified, category=CAT_STATUTORY, lang=lang, depth_mode=depth_mode
         )
         _emit(emit_fn, "explain", "done", "Explanation ready")
 
@@ -204,7 +205,7 @@ def run_pipeline(
 
     # 8. Explain (citizen-friendly)
     _emit(emit_fn, "explain", "running", "Writing a plain-language explanation…")
-    explanations = generate_explanations(query, verified, category=category, lang=lang)
+    explanations = generate_explanations(query, verified, category=category, lang=lang, depth_mode=depth_mode)
     _emit(emit_fn, "explain", "done", "Explanation ready")
 
     cards = []

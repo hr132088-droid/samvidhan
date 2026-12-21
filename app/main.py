@@ -46,6 +46,7 @@ class ChatRequest(BaseModel):
     pending_clarification: str | None = None
     lang: str = "en"
     history: list[dict[str, Any]] = []
+    depth_mode: str = "layman"
 
 
 class TTSRequest(BaseModel):
@@ -207,6 +208,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         session_id=req.session_id,
         emit_fn=events.append,
         lang=req.lang,
+        depth_mode=req.depth_mode,
     )
 
     status = result["status"]

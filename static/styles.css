@@ -2271,3 +2271,35 @@ simplified explanation (NOT the `"is the most relevant provision found" ` fallba
     transition: none !important;
   }
 }
+
+/* ── Adaptive Conversational Depth Mode Switcher ────────────────────────── */
+.depth-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.depth-pill {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.depth-pill:hover {
+  color: var(--text-primary);
+}
+
+.depth-pill.is-active {
+  background: var(--accent);
+  color: var(--btn-text);
+}

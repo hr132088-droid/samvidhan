@@ -315,6 +315,10 @@
   // State
   let currentLang = localStorage.getItem("saathi_lang") || "en";
   if (!I18N[currentLang]) currentLang = "en";
+  const DEPTH_KEY = "samvidhan_depth_mode";
+  let currentDepth = localStorage.getItem(DEPTH_KEY) || "layman";
+  if (!["layman", "student", "legal"].includes(currentDepth)) currentDepth = "layman";
+  let lastQuery = "";
 
   let currentThemeIdx = Math.max(
     0,
@@ -1044,17 +1048,36 @@
       const badges = document.createElement("div");
       badges.className = "agentic-badges";
 
-      const adaptive = document.createElement("span");
-      adaptive.className = "agentic-badge";
-      adaptive.innerHTML = `<span class="agentic-badge-dot" aria-hidden="true"></span>`;
-      adaptive.append(document.createTextNode(t("badge_adaptive")));
+      const depthWrap = document.createElement("div");
+      depthWrap.className = "depth-switcher";
+      depthWrap.setAttribute("role", "group");
+      depthWrap.setAttribute("aria-label", "Adaptive Conversational Depth");
+      [
+        { id: "layman", label: "Layman" },
+        { id: "student", label: "Student" },
+        { id: "legal", label: "Legal" },
+      ].forEach((mode) => {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = `depth-pill ${currentDepth === mode.id ? "is-active" : ""}`;
+        pill.textContent = mode.label;
+        pill.addEventListener("click", () => {
+          if (currentDepth === mode.id) return;
+          currentDepth = mode.id;
+          localStorage.setItem(DEPTH_KEY, currentDepth);
+          depthWrap.querySelectorAll(".depth-pill").forEach((p) => p.classList.remove("is-active"));
+          pill.classList.add("is-active");
+          if (lastQuery) submitQuery(lastQuery);
+        });
+        depthWrap.appendChild(pill);
+      });
 
       const pathfind = document.createElement("span");
       pathfind.className = "agentic-badge";
       pathfind.innerHTML = `<span class="agentic-badge-dot" aria-hidden="true"></span>`;
       pathfind.append(document.createTextNode(t("badge_pathfinding")));
 
-      badges.append(adaptive, pathfind);
+      badges.append(depthWrap, pathfind);
       folioList.appendChild(badges);
     }
 
@@ -1220,6 +1243,7 @@
       return;
     }
     clearError();
+    lastQuery = query;
     if (!bookIsOpen) skipIntroImmediately();
 
     askCard?.classList.add("is-thinking");
@@ -1253,6 +1277,7 @@
           pending_clarification: pendingClarification,
           lang: currentLang,
           history: sessionHistory.slice(-3),
+          depth_mode: currentDepth,
         }),
       });
 
