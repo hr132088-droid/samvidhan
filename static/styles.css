@@ -2214,12 +2214,9 @@ simplified explanation (NOT the `"is the most relevant provision found" ` fallba
 }
 
 .preamble-original-page {
-  background-image:
-    linear-gradient(180deg, rgba(250, 243, 228, 0.82), rgba(250, 243, 228, 0.90)),
-    url('/static/assets/preamble-original.jpg');
-  background-size: cover;
-  background-position: center;
+  background: url('/static/assets/preamble-original.jpg') center / cover no-repeat;
   padding: 0;
+  border: 1px solid rgba(154, 108, 29, 0.45);
 }
 
 .preamble-spine-gutter {
@@ -2228,27 +2225,36 @@ simplified explanation (NOT the `"is the most relevant provision found" ` fallba
   bottom: 0;
   left: 0;
   width: 24px;
-  background: linear-gradient(90deg, rgba(48, 28, 12, 0.32), transparent);
+  background: linear-gradient(90deg, rgba(48, 28, 12, 0.36), transparent);
   pointer-events: none;
 }
 
 .preamble-overlay {
   position: relative;
   z-index: 1;
-  padding: 22px 18px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   height: 100%;
 }
 
+.preamble-overlay .inner-page-eyebrow,
+.preamble-overlay .inner-page-title,
+.preamble-overlay .inner-page-quote {
+  display: none;
+}
+
 .preamble-caption {
-  margin-top: 14px;
-  font-size: 0.62rem;
+  margin-top: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(18, 14, 10, 0.58);
+  font-size: 0.6rem;
   letter-spacing: 0.04em;
-  color: #6b5232;
-  opacity: 0.85;
+  color: #f6ead2;
+  backdrop-filter: blur(4px);
 }
 
 /* Bookmarks & Download Action */

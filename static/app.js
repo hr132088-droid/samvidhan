@@ -592,7 +592,7 @@
       bookIsOpen = true;
       introBusy = false;
       queryInput?.focus({ preventScroll: true });
-    }, 650);
+    }, 1550);
   }
 
   function skipIntroImmediately() {
